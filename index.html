@@ -3,201 +3,211 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Davim Studio - Modelagem 3D Técnica e Desenho Industrial.">
+    <meta name="description" content="Davim Studio - Modelagem 3D Técnica, Desenho Industrial e Preparação para Manufatura.">
     <title>Davim Studio | Projetos Técnicos</title>
-    
+
+    <!-- Fontes (apenas Inter e Poppins) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+
     <!-- CSS -->
     <link rel="stylesheet" href="css/style.css">
 
-    <!-- Fontes e Ícones -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Poppins:wght@500;700&family=Saira+Condensed:wght@300;600&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Ícones e SDK Supabase (não bloqueantes) -->
+    <script src="https://unpkg.com/@phosphor-icons/web@2.1.1" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+    <script src="js/supabase-client.js" defer></script>
+    <script src="js/script.js" defer></script>
 </head>
 <body>
 
     <div class="app-layout">
-        
+
         <!-- 1. SIDEBAR -->
         <aside class="sidebar">
             <div class="logo-container">
-                <img src="img/1por1_v2.png" alt="Logo Davim Studio" class="logo-img" onerror="this.src='https://placehold.co/100x100/transparent/EEE?text=Logo'">
+                <h1 class="sr-only">Davim Studio — Modelagem 3D Técnica e Desenho Industrial</h1>
+                <img src="img/1por1_v2.png" alt="Logo Davim Studio" class="logo-img">
             </div>
-            
-            <div class="sidebar-footer">
-                <p>&copy; 2024 Davim Studio</p>
-                <p>Mecânica | Multimídia</p>
+
+            <div id="sidebarContact" class="sidebar-contact is-hidden">
+                <a id="sidebarEmailLink" href="#" class="sidebar-contact-link">
+                    <i class="ph ph-envelope-simple" aria-hidden="true"></i>
+                    <span id="sidebarEmailText"></span>
+                </a>
             </div>
         </aside>
 
         <!-- 2. CONTEÚDO PRINCIPAL -->
         <main class="main-content">
-            
+
             <!-- BANNER -->
-            <section class="banner-container">
+            <section class="banner-container" aria-label="Destaques do estúdio">
                 <div class="slider-track" id="sliderTrack">
-                    <img src="img/slide_1.jpg" alt="Slide 1" class="slide" onerror="this.src='https://placehold.co/1920x400/0F172A/00B4D8?text=Engenharia+Mecânica'">
-                    <img src="img/slide_2.jpg" alt="Slide 2" class="slide" onerror="this.src='https://placehold.co/1920x400/1E293B/E11D48?text=Modelagem+3D+CAD'">
-                    <img src="img/slide_3.jpg" alt="Slide 3" class="slide" onerror="this.src='https://placehold.co/1920x400/334155/F59E0B?text=Desenho+Técnico'">
-                    <img src="img/slide_4.jpg" alt="Slide 4" class="slide" onerror="this.src='https://placehold.co/1920x400/0F172A/FFF?text=Renderização+de+Produto'">
-                    <img src="img/slide_5.jpg" alt="Slide 5" class="slide" onerror="this.src='https://placehold.co/1920x400/E11D48/FFF?text=Manufatura+Digital'">
+                    <img src="img/slide_1.jpg" alt="Engenharia mecânica e desenvolvimento de peças técnicas" class="slide">
+                    <img src="img/slide_2.jpg" alt="Modelagem 3D CAD paramétrica em SolidWorks" class="slide" loading="lazy">
+                    <img src="img/slide_3.jpg" alt="Desenho técnico industrial com vistas e tolerâncias" class="slide" loading="lazy">
+                    <img src="img/slide_4.jpg" alt="Renderização realista de produto para apresentação" class="slide" loading="lazy">
+                    <img src="img/slide_5.jpg" alt="Preparação de modelos 3D para manufatura digital" class="slide" loading="lazy">
                 </div>
 
-                <button class="slider-btn prev-btn" onclick="moveSlide(-1)">
-                    <i class="ph ph-caret-left"></i>
+                <button type="button" id="prevSlideBtn" class="slider-btn prev-btn" aria-label="Slide anterior">
+                    <i class="ph ph-caret-left" aria-hidden="true"></i>
                 </button>
-                <button class="slider-btn next-btn" onclick="moveSlide(1)">
-                    <i class="ph ph-caret-right"></i>
+                <button type="button" id="nextSlideBtn" class="slider-btn next-btn" aria-label="Próximo slide">
+                    <i class="ph ph-caret-right" aria-hidden="true"></i>
                 </button>
             </section>
 
             <!-- NAVEGAÇÃO -->
-            <nav class="nav-wrapper">
-                <button class="nav-btn active" onclick="openTab('tab-servicos', this)">
-                    <i class="ph ph-cube"></i>
+            <nav class="nav-wrapper" role="tablist" aria-label="Seções do site">
+                <button type="button" id="nav-servicos" class="nav-btn active" role="tab" aria-selected="true" aria-controls="tab-servicos" data-tab="tab-servicos">
+                    <i class="ph ph-cube" aria-hidden="true"></i>
                     <span>Serviços</span>
                 </button>
-                <button class="nav-btn" onclick="openTab('tab-portfolio', this)">
-                    <i class="ph ph-image"></i>
-                    <span>Experiência</span>
+                <button type="button" id="nav-portfolio" class="nav-btn" role="tab" aria-selected="false" aria-controls="tab-portfolio" data-tab="tab-portfolio">
+                    <i class="ph ph-image" aria-hidden="true"></i>
+                    <span>Portfólio</span>
                 </button>
-                <button class="nav-btn" onclick="openTab('tab-pedir', this)">
-                    <i class="ph ph-clipboard-text"></i>
+                <button type="button" id="nav-pedir" class="nav-btn" role="tab" aria-selected="false" aria-controls="tab-pedir" data-tab="tab-pedir">
+                    <i class="ph ph-clipboard-text" aria-hidden="true"></i>
                     <span>Como pedir</span>
                 </button>
-                <button class="nav-btn" onclick="openTab('tab-tools', this)">
-                    <i class="ph ph-wrench"></i>
-                    <span>Sobre & Softwares</span>
+                <button type="button" id="nav-tools" class="nav-btn" role="tab" aria-selected="false" aria-controls="tab-tools" data-tab="tab-tools">
+                    <i class="ph ph-wrench" aria-hidden="true"></i>
+                    <span>Sobre &amp; Softwares</span>
                 </button>
             </nav>
 
             <!-- ÁREA DE CONTEÚDO -->
             <div class="content-area">
-                
+
                 <!-- ABA 1: SERVIÇOS -->
-                <div id="tab-servicos" class="tab-content active">
-                    <h2 style="margin-bottom: 20px; color: var(--cmyk-key);">Serviços Especializados</h2>
-                    <p style="margin-bottom: 20px; font-size: 0.95rem; color: var(--text-light);">
+                <section id="tab-servicos" class="tab-content active" role="tabpanel" aria-labelledby="nav-servicos">
+                    <h2 class="section-title">Serviços Especializados</h2>
+                    <p class="section-intro">
                         Transformo conceitos e esboços em projetos técnicos detalhados e modelos 3D precisos, para viabilizar a fidelidade da fabricação real do seu produto.
                     </p>
                     <div class="grid-cards">
-                        <div class="card">
-                            <h3><i class="ph ph-cube" style="color: var(--cmyk-cyan);"></i> Modelagem 3D CAD</h3>
+                        <article class="card">
+                            <h3><i class="ph ph-cube icon-cyan" aria-hidden="true"></i> Modelagem 3D CAD</h3>
                             <p>Desenvolvimento de peças sólidas e montagens paramétricas (SolidWorks), para funcionalidade mecânica e precisão dimensional.</p>
-                        </div>
-                        <div class="card">
-                            <h3><i class="ph ph-file-pdf" style="color: var(--cmyk-magenta);"></i> Desenho Técnico</h3>
+                        </article>
+                        <article class="card">
+                            <h3><i class="ph ph-file-pdf icon-magenta" aria-hidden="true"></i> Desenho Técnico</h3>
                             <p>Elaboração de folhas de desenho para o chão de fábrica, contendo vistas, cortes, cotas e tolerâncias essenciais para a execução.</p>
-                        </div>
-                        <div class="card">
-                            <h3><i class="ph ph-printer" style="color: var(--cmyk-yellow);"></i> Preparação para Manufatura</h3>
-                            <p>Otimização de geometrias para processos específicos como Impressão 3D e Corte a Laser, buscando a fidelidade física do objeto.</p>
-                        </div>
-                        <div class="card">
-                            <h3><i class="ph ph-image" style="color: #10B981;"></i> Renderização de Produto</h3>
+                        </article>
+                        <article class="card">
+                            <h3><i class="ph ph-printer icon-yellow" aria-hidden="true"></i> Preparação para Manufatura</h3>
+                            <p>Otimização de geometrias para processos específicos como Usinagem CNC, Impressão 3D técnica e Corte a Laser, buscando a fidelidade física do objeto.</p>
+                        </article>
+                        <article class="card">
+                            <h3><i class="ph ph-image icon-success" aria-hidden="true"></i> Renderização de Produto</h3>
                             <p>Produção de imagens realistas e animações lineares simples para validação estética, manuais técnicos ou material de divulgação.</p>
-                        </div>
+                        </article>
                     </div>
-                    <div style="margin-top: 20px; padding: 15px; background: #fee2e2; border-radius: 8px; color: #991b1b; font-size: 0.9rem; text-align: center; border: 1px solid #fecaca;">
-                        <i class="ph ph-prohibit"></i> <strong>Nota:</strong> Não realizo modelagem orgânica (personagens), simulações físicas ou animações avançadas.
+                    <div class="scope-notice" role="note">
+                        <i class="ph ph-prohibit" aria-hidden="true"></i>
+                        <span><strong>Nota:</strong> Não realizo modelagem orgânica (personagens), simulações físicas ou animações avançadas.</span>
                     </div>
-                </div>
+                </section>
 
-                <!-- ABA 2: PORTFÓLIO -->
-                <div id="tab-portfolio" class="tab-content">
-                    <h2 style="margin-bottom: 20px; color: var(--cmyk-key);">Projetos Realizados</h2>
-                    <div class="grid-cards">
-                        <div class="card" style="padding: 15px;">
-                            <img src="https://placehold.co/400x300/e2e8f0/1e293b?text=Implementos" style="width:100%; border-radius: 8px; margin-bottom: 10px;" alt="Implementos Agrícolas">
-                            <h4>Implementos Agrícolas</h4>
-                            <p style="font-size: 0.8rem;">Projeto de peças robustas para campo.</p>
-                        </div>
-                        <div class="card" style="padding: 15px;">
-                            <img src="https://placehold.co/400x300/e2e8f0/1e293b?text=Matrizes" style="width:100%; border-radius: 8px; margin-bottom: 10px;" alt="Moldes e Matrizes">
-                            <h4>Matrizes e Moldes</h4>
-                            <p style="font-size: 0.8rem;">Ferramentaria e cavidades para injeção.</p>
-                        </div>
-                        <div class="card" style="padding: 15px;">
-                            <img src="https://placehold.co/400x300/e2e8f0/1e293b?text=Impressão+3D" style="width:100%; border-radius: 8px; margin-bottom: 10px;" alt="Prototipagem">
-                            <h4>Prototipagem Rápida</h4>
-                            <p style="font-size: 0.8rem;">Otimização de STL para impressão FDM.</p>
+                <!-- ABA 2: PORTFÓLIO (DINÂMICO VIA SUPABASE) -->
+                <section id="tab-portfolio" class="tab-content" role="tabpanel" aria-labelledby="nav-portfolio">
+                    <div class="portfolio-header">
+                        <h2 class="section-title">Projetos Realizados</h2>
+                    </div>
+
+                    <div id="portfolioFilters" class="portfolio-filters" role="group" aria-label="Filtrar projetos por categoria"></div>
+
+                    <div id="portfolioGrid" class="grid-cards" aria-live="polite">
+                        <div class="portfolio-state">
+                            <i class="ph ph-spinner" aria-hidden="true"></i>
+                            <p>Carregando projetos do portfólio...</p>
                         </div>
                     </div>
-                </div>
+                </section>
 
                 <!-- ABA 3: COMO PEDIR -->
-                <div id="tab-pedir" class="tab-content">
-                    
-                    <div style="text-align: center; margin-bottom: 25px;">
-                        <h2 style="color: var(--cmyk-key);">Solicitar Orçamento</h2>
-                    </div>
+                <section id="tab-pedir" class="tab-content" role="tabpanel" aria-labelledby="nav-pedir">
+                    <h2 class="section-title section-title--center">Solicitar Orçamento</h2>
 
                     <!-- 1. MANTRA BOX COMPACTO -->
                     <div class="mantra-box compact">
-                        <div class="mantra-icon"><i class="ph ph-warning-circle"></i></div>
+                        <div class="mantra-icon"><i class="ph ph-warning-circle" aria-hidden="true"></i></div>
                         <div class="mantra-content">
                             <h3>Evite Retrabalho. Seja Específico.</h3>
                             <p>Descreva sua necessidade com clareza. O que preciso receber:</p>
                             <ul class="step-list-compact">
                                 <li><strong>Detalhes:</strong> Use textos, esboços ou fotos. Você pode usar IA para gerar ideias ou textos, mas revise para evitar erros.</li>
-                                <li><strong>Processo:</strong> Diga se é para Usinagem, Impressão 3D ou apenas Render.</li>
+                                <li><strong>Processo:</strong> Diga se é para Usinagem, Impressão 3D técnica ou apenas Render.</li>
                                 <li><strong>Arquivos:</strong> Especifique o formato que precisa. Nativos (SLDPRT/BLEND) não são inclusos por padrão.</li>
                             </ul>
                         </div>
                     </div>
 
-                    <!-- 2. GERADOR DE TEMPLATE INTELIGENTE -->
-                    <div>
-                        <h3 style="font-size: 1.1rem; margin-bottom: 5px; display: flex; align-items: center; gap: 8px;">
-                            <i class="ph ph-magic-wand" style="color: var(--cmyk-cyan);"></i> 
-                            Escolha seu Modelo de Mensagem:
-                        </h3>
-                        <p style="font-size: 0.85rem; color: var(--text-light); margin-bottom: 15px; margin-left: 2px;">
-                            <em>* O modelo é apenas um guia. Você pode escrever livremente, desde que seja claro e exponha todos os detalhes.</em>
-                        </p>
-                    </div>
+                    <!-- 2. GERADOR DE TEMPLATE -->
+                    <h3 class="subsection-title">
+                        <i class="ph ph-magic-wand icon-cyan" aria-hidden="true"></i>
+                        Escolha seu Modelo de Mensagem:
+                    </h3>
+                    <p class="helper-note">
+                        * O modelo é apenas um guia. Você pode escrever livremente, desde que seja claro e exponha todos os detalhes.
+                    </p>
 
-                    <div class="template-selector">
+                    <div class="template-selector" role="radiogroup" aria-label="Modelos de mensagem de orçamento">
                         <label class="radio-label">
-                            <input type="radio" name="templateOption" value="geral" checked>
-                            <div class="radio-btn-face">
-                                <i class="ph ph-gear"></i> Mecânica Geral
-                            </div>
+                            <input type="radio" class="sr-only" name="templateOption" value="geral" checked>
+                            <span class="radio-btn-face">
+                                <i class="ph ph-gear" aria-hidden="true"></i> Mecânica Geral
+                            </span>
                         </label>
                         <label class="radio-label">
-                            <input type="radio" name="templateOption" value="impressao">
-                            <div class="radio-btn-face">
-                                <i class="ph ph-cube"></i> Impressão 3D
-                            </div>
+                            <input type="radio" class="sr-only" name="templateOption" value="impressao">
+                            <span class="radio-btn-face">
+                                <i class="ph ph-cube" aria-hidden="true"></i> Impressão 3D
+                            </span>
                         </label>
                         <label class="radio-label">
-                            <input type="radio" name="templateOption" value="render">
-                            <div class="radio-btn-face">
-                                <i class="ph ph-image"></i> Render/Imagem
-                            </div>
+                            <input type="radio" class="sr-only" name="templateOption" value="render">
+                            <span class="radio-btn-face">
+                                <i class="ph ph-image" aria-hidden="true"></i> Render/Imagem
+                            </span>
                         </label>
                     </div>
 
                     <div class="editable-box">
-                        <textarea id="templateArea" class="custom-textarea" spellcheck="false">Olá, Davim Studio. Gostaria de um orçamento.
+                        <label for="templateArea" class="sr-only">Mensagem para solicitação de orçamento</label>
+                        <textarea id="templateArea" class="custom-textarea" spellcheck="false"></textarea>
 
-1. O que é: [Ex: Engrenagem, Suporte, Molde]
-2. Objetivo: [Ex: Usinagem CNC, Substituir peça quebrada]
-3. Medidas/Detalhes: [Ex: Diâmetro 50mm, em anexo foto com régua]
-4. Entrega: [Ex: Arquivo STEP para usinagem]</textarea>
-                        
-                        <button class="copy-btn-floating" onclick="copyFromTextarea()">
-                            <i class="ph ph-copy"></i> COPIAR E ENVIAR
-                        </button>
+                        <div class="textarea-actions">
+                            <button type="button" id="copyTemplateBtn" class="copy-btn">
+                                <i class="ph ph-copy" aria-hidden="true"></i>
+                                <span>Copiar Mensagem</span>
+                            </button>
+                            <a id="sendWhatsappBtn" class="whatsapp-send-btn is-disabled" target="_blank" rel="noopener noreferrer" aria-disabled="true">
+                                <i class="ph ph-whatsapp-logo" aria-hidden="true"></i>
+                                <span>Enviar no WhatsApp</span>
+                            </a>
+                        </div>
                     </div>
 
-                    <!-- 3. FAQ Pílulas -->
-                    <h3 style="font-size: 1.1rem; margin-bottom: 20px; margin-top: 40px; display: flex; align-items: center; gap: 8px;">
-                        <i class="ph ph-question" style="color: var(--cmyk-magenta);"></i> 
+                    <div id="contactEmailBar" class="contact-channels is-hidden">
+                        <span>Prefere enviar por e-mail?</span>
+                        <a id="contactEmailLink" href="#" class="contact-email-link">
+                            <i class="ph ph-envelope-simple" aria-hidden="true"></i>
+                            <span id="contactEmailText"></span>
+                        </a>
+                    </div>
+
+                    <!-- 3. FAQ -->
+                    <h3 class="subsection-title subsection-title--spaced">
+                        <i class="ph ph-question icon-magenta" aria-hidden="true"></i>
                         Dúvidas Rápidas (FAQ)
                     </h3>
 
                     <div class="faq-container">
-                        <!-- Envio de Arquivos -->
                         <details class="faq-item">
                             <summary class="faq-question">Como envio arquivos grandes?</summary>
                             <div class="faq-answer">
@@ -205,7 +215,6 @@
                             </div>
                         </details>
 
-                        <!-- Pagamento e Recebimento -->
                         <details class="faq-item">
                             <summary class="faq-question">Como recebo o projeto?</summary>
                             <div class="faq-answer">
@@ -220,7 +229,6 @@
                             </div>
                         </details>
 
-                        <!-- Serviços e Escopo -->
                         <details class="faq-item">
                             <summary class="faq-question">Você fabrica a peça física?</summary>
                             <div class="faq-answer">
@@ -242,57 +250,95 @@
                             </div>
                         </details>
 
-                         <details class="faq-item">
+                        <details class="faq-item">
                             <summary class="faq-question">Preciso saber desenhar?</summary>
                             <div class="faq-answer">
-                                Não! Você pode usar fotos, esboços simples em papel de pão ou até pedir para uma IA gerar um texto base. O importante é não deixar dúvidas sobre o que você precisa.
+                                Não! Você pode usar fotos, esboços simples em papel ou até pedir para uma IA gerar um texto base. O importante é não deixar dúvidas sobre o que você precisa.
                             </div>
                         </details>
                     </div>
-                </div>
+                </section>
 
-                <!-- ABA 4: FERRAMENTAS & PERFIL (Reescrita) -->
-                <div id="tab-tools" class="tab-content">
-                    <h2 style="margin-bottom: 20px; color: var(--cmyk-key);">Quem sou & Ferramentas</h2>
-                    
-                    <div style="background: #F8FAFC; padding: 20px; border-radius: 12px; margin-bottom: 30px; border-left: 4px solid var(--cmyk-cyan);">
-                        <p style="font-size: 0.95rem;">
-                            Tenho 24 anos, sou Técnico Mecânico formado pelo SENAI e possuo 9 anos de experiência em chão de fábrica. Atualmente curso Produção Multimídia na UNIS. Utilizo essa bagagem prática para criar modelos 3D e desenhos técnicos focados na realidade da fabricação.
+                <!-- ABA 4: FERRAMENTAS & PERFIL -->
+                <section id="tab-tools" class="tab-content" role="tabpanel" aria-labelledby="nav-tools">
+                    <h2 class="section-title">Quem sou &amp; Ferramentas</h2>
+
+                    <div class="bio-card">
+                        <p id="bioText">
+                            Sou Técnico Mecânico formado pelo SENAI com sólida experiência em chão de fábrica e graduação em Produção Multimídia pela UNIS. Utilizo essa bagagem prática para criar modelos 3D e desenhos técnicos focados na realidade da fabricação.
                         </p>
                     </div>
 
-                    <h3 style="margin-bottom: 15px; color: var(--text-main);">Softwares e Formatos:</h3>
+                    <h3 class="subsection-title">Softwares e Formatos:</h3>
                     <div class="grid-cards">
-                        <div class="card">
-                            <h3><i class="ph ph-gear" style="color: var(--cmyk-magenta);"></i> SolidWorks 2024</h3>
+                        <article class="card">
+                            <h3><i class="ph ph-gear icon-magenta" aria-hidden="true"></i> <span id="solidworksTitle">SolidWorks 2024</span></h3>
                             <p>Ferramenta principal CAD. Modelagem paramétrica, chaparia, soldagem e montagens.</p>
-                        </div>
-                        <div class="card">
-                            <h3><i class="ph ph-cube-transparent" style="color: var(--cmyk-yellow);"></i> Blender 4.1</h3>
-                            <p>Ajustes de malhas (STL), renderização (Cycles/Eevee) e animações simples.</p>
-                        </div>
-                        <div class="card">
-                            <h3><i class="ph ph-paint-brush" style="color: var(--cmyk-cyan);"></i> Design & Vídeo</h3>
-                            <p>Edição e tratamento visual para valorizar a apresentação do projeto 3D. (Uso interno para finalizar entregas).</p>
-                        </div>
-                        <div class="card">
-                            <h3><i class="ph ph-export" style="color: #10B981;"></i> Formatos de Arquivo</h3>
+                        </article>
+                        <article class="card">
+                            <h3><i class="ph ph-cube-transparent icon-yellow" aria-hidden="true"></i> <span id="blenderTitle">Blender 4.1</span></h3>
+                            <p>Ajustes de malhas técnicas (STL), renderização (Cycles/Eevee) e animações lineares simples.</p>
+                        </article>
+                        <article class="card">
+                            <h3><i class="ph ph-paint-brush icon-cyan" aria-hidden="true"></i> Design &amp; Vídeo</h3>
+                            <p>Edição e tratamento visual para valorizar a apresentação do projeto 3D (uso interno para finalizar entregas).</p>
+                        </article>
+                        <article class="card">
+                            <h3><i class="ph ph-export icon-success" aria-hidden="true"></i> Formatos de Arquivo</h3>
                             <p>Exportação precisa para qualquer fluxo de trabalho: Parasolid, STEP, IGES, STL, OBJ, DXF, DWG e PDF.</p>
-                        </div>
+                        </article>
                     </div>
-                </div>
+                </section>
 
             </div>
         </main>
 
-        <a href="#" class="cta-float" target="_blank">
-            <i class="ph ph-whatsapp-logo" style="font-size: 24px;"></i>
-            <span>Orçamento</span>
-        </a>
+        <!-- RODAPÉ ÚNICO (SEM DUPLICAÇÃO VIA CSS) -->
+        <footer class="site-footer">
+            <div class="site-footer-inner">
+                <p>&copy; <span id="currentYear"></span> Davim Studio</p>
+                <p>Mecânica | Multimídia</p>
+            </div>
+        </footer>
 
     </div>
 
-    <!-- JS -->
-    <script src="js/script.js" defer></script>
+    <!-- BOTÃO WHATSAPP FLUTUANTE -->
+    <a id="floatingWhatsappBtn" class="cta-float is-disabled" target="_blank" rel="noopener noreferrer" aria-disabled="true" aria-label="Solicitar orçamento pelo WhatsApp">
+        <i class="ph ph-whatsapp-logo" aria-hidden="true"></i>
+        <span>Orçamento</span>
+    </a>
+
+    <!-- MODAL GALERIA DE PROJETO -->
+    <div id="projectModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-hidden="true">
+        <div class="modal-dialog">
+            <header class="modal-header">
+                <div class="modal-title-group">
+                    <span id="modalCategory" class="portfolio-category"></span>
+                    <h3 id="modalTitle" class="modal-title"></h3>
+                </div>
+                <button type="button" id="modalCloseBtn" class="modal-close" aria-label="Fechar visualização do projeto">
+                    <i class="ph ph-x" aria-hidden="true"></i>
+                </button>
+            </header>
+
+            <div id="modalGallery" class="modal-gallery">
+                <div class="modal-stage">
+                    <img id="modalMainImg" class="modal-main-img" src="" alt="">
+                    <button type="button" id="modalPrevBtn" class="modal-nav-btn modal-nav-btn--prev is-hidden" aria-label="Imagem anterior">
+                        <i class="ph ph-caret-left" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" id="modalNextBtn" class="modal-nav-btn modal-nav-btn--next is-hidden" aria-label="Próxima imagem">
+                        <i class="ph ph-caret-right" aria-hidden="true"></i>
+                    </button>
+                    <span id="modalCounter" class="modal-counter is-hidden"></span>
+                </div>
+                <div id="modalThumbs" class="modal-thumbs is-hidden"></div>
+            </div>
+
+            <div id="modalDescription" class="modal-body"></div>
+        </div>
+    </div>
+
 </body>
 </html>

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Davim Studio | Painel Administrativo</title>
+
+    <!-- Fontes (apenas Inter e Poppins) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/admin.css">
+
+    <!-- Ícones e SDK Supabase -->
+    <script src="https://unpkg.com/@phosphor-icons/web@2.1.1" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+    <script src="js/supabase-client.js" defer></script>
+    <script src="js/admin.js" defer></script>
+</head>
+<body>
+
+    <!-- 1. TELA DE LOGIN -->
+    <main id="loginView" class="login-shell">
+        <section class="login-card" aria-labelledby="loginTitle">
+            <div class="login-brand">
+                <div class="login-logo-box">
+                    <img src="img/1por1_v2.png" alt="Logo Davim Studio" class="logo-img">
+                </div>
+                <div>
+                    <h1 id="loginTitle" class="login-title">Painel Administrativo</h1>
+                    <p class="login-subtitle">Acesse para gerenciar projetos e configurações do estúdio.</p>
+                </div>
+            </div>
+
+            <form id="loginForm" class="form-stack" novalidate>
+                <div id="loginError" class="form-alert is-hidden" role="alert"></div>
+
+                <div class="form-field">
+                    <label for="loginEmail" class="form-label">E-mail</label>
+                    <input type="email" id="loginEmail" class="form-input" autocomplete="username" placeholder="seu@email.com" required>
+                </div>
+
+                <div class="form-field">
+                    <label for="loginPassword" class="form-label">Senha</label>
+                    <input type="password" id="loginPassword" class="form-input" autocomplete="current-password" placeholder="••••••••" required>
+                </div>
+
+                <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-full">
+                    <i class="ph ph-sign-in" aria-hidden="true"></i>
+                    <span>Entrar</span>
+                </button>
+            </form>
+
+            <a href="index.html" class="login-back-link">
+                <i class="ph ph-arrow-left" aria-hidden="true"></i>
+                <span>Voltar para o site público</span>
+            </a>
+        </section>
+    </main>
+
+    <!-- 2. PAINEL AUTENTICADO -->
+    <div id="adminApp" class="admin-layout is-hidden">
+        <aside class="admin-sidebar">
+            <div class="logo-container">
+                <img src="img/1por1_v2.png" alt="Logo Davim Studio" class="logo-img">
+                <span class="admin-badge">
+                    <i class="ph ph-shield-check" aria-hidden="true"></i>
+                    Admin
+                </span>
+            </div>
+
+            <nav class="admin-nav" role="tablist" aria-label="Navegação do painel administrativo">
+                <button type="button" id="adminNavProjetos" class="admin-nav-btn active" role="tab" aria-selected="true" aria-controls="admin-tab-projetos" data-admin-tab="admin-tab-projetos">
+                    <i class="ph ph-images" aria-hidden="true"></i>
+                    <span>Projetos</span>
+                </button>
+                <button type="button" id="adminNavConfig" class="admin-nav-btn" role="tab" aria-selected="false" aria-controls="admin-tab-configuracoes" data-admin-tab="admin-tab-configuracoes">
+                    <i class="ph ph-sliders" aria-hidden="true"></i>
+                    <span>Configurações</span>
+                </button>
+            </nav>
+
+            <div class="admin-sidebar-footer">
+                <p id="adminUserEmail" class="admin-user-email">
+                    <i class="ph ph-user-circle" aria-hidden="true"></i>
+                    <span id="adminUserEmailText"></span>
+                </p>
+                <a href="index.html" class="admin-public-link" target="_blank" rel="noopener noreferrer">
+                    <i class="ph ph-arrow-square-out" aria-hidden="true"></i>
+                    <span>Ver site público</span>
+                </a>
+                <button type="button" id="logoutBtn" class="btn btn-logout">
+                    <i class="ph ph-sign-out" aria-hidden="true"></i>
+                    <span>Sair</span>
+                </button>
+            </div>
+        </aside>
+
+        <main class="admin-main">
+
+            <!-- ABA PROJETOS -->
+            <section id="admin-tab-projetos" class="admin-panel" role="tabpanel" aria-labelledby="adminNavProjetos">
+                <header class="admin-panel-header">
+                    <div>
+                        <h2 class="admin-panel-title">Projetos do Portfólio</h2>
+                        <p class="admin-panel-subtitle">Cadastre, edite, ordene e gerencie imagens dos projetos técnicos.</p>
+                    </div>
+                    <button type="button" id="newProjectBtn" class="btn btn-primary">
+                        <i class="ph ph-plus-circle" aria-hidden="true"></i>
+                        <span>Novo Projeto</span>
+                    </button>
+                </header>
+
+                <div id="adminProjectsList" class="admin-projects-grid" aria-live="polite"></div>
+            </section>
+
+            <!-- ABA CONFIGURAÇÕES -->
+            <section id="admin-tab-configuracoes" class="admin-panel is-hidden" role="tabpanel" aria-labelledby="adminNavConfig">
+                <header class="admin-panel-header">
+                    <div>
+                        <h2 class="admin-panel-title">Configurações do Site</h2>
+                        <p class="admin-panel-subtitle">Edite WhatsApp, e-mail, biografia, versões de softwares e demais registros da tabela <code>configuracoes</code>.</p>
+                    </div>
+                </header>
+
+                <form id="configForm" novalidate>
+                    <div id="configFieldsContainer" class="config-list" aria-live="polite"></div>
+                    <div id="configActionsBar" class="form-actions is-hidden">
+                        <button type="submit" id="saveConfigsBtn" class="btn btn-primary">
+                            <i class="ph ph-floppy-disk" aria-hidden="true"></i>
+                            <span>Salvar Configurações</span>
+                        </button>
+                    </div>
+                </form>
+
+                <details class="config-add-box">
+                    <summary class="config-add-summary">
+                        <i class="ph ph-plus-circle icon-cyan" aria-hidden="true"></i>
+                        <span>Adicionar nova chave de configuração</span>
+                    </summary>
+                    <form id="addConfigForm" class="config-add-content form-stack" novalidate>
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label for="newConfigKey" class="form-label">Chave</label>
+                                <input type="text" id="newConfigKey" class="form-input" placeholder="Ex: whatsapp, email, bio, solidworks_versao" required>
+                            </div>
+                            <div class="form-field">
+                                <label for="newConfigValue" class="form-label">Valor</label>
+                                <input type="text" id="newConfigValue" class="form-input" placeholder="Valor da configuração" required>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" id="addConfigSubmitBtn" class="btn btn-secondary">
+                                <i class="ph ph-plus" aria-hidden="true"></i>
+                                <span>Criar Configuração</span>
+                            </button>
+                        </div>
+                    </form>
+                </details>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- MODAL CRIAR / EDITAR PROJETO -->
+    <div id="projectFormModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="projectFormModalTitle" aria-hidden="true">
+        <div class="modal-dialog">
+            <header class="modal-header">
+                <h3 id="projectFormModalTitle" class="modal-title">Novo Projeto</h3>
+                <button type="button" id="closeProjectModalBtn" class="modal-close" aria-label="Fechar formulário de projeto">
+                    <i class="ph ph-x" aria-hidden="true"></i>
+                </button>
+            </header>
+
+            <form id="projectForm" class="admin-modal-body form-stack" novalidate>
+                <div id="projectFormError" class="form-alert is-hidden" role="alert"></div>
+
+                <div class="form-grid">
+                    <div class="form-field form-field--full">
+                        <label for="projTitulo" class="form-label">Título do Projeto *</label>
+                        <input type="text" id="projTitulo" class="form-input" placeholder="Ex: Redutor Planetário 3D CAD" required>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="projCategoria" class="form-label">Categoria *</label>
+                        <input type="text" id="projCategoria" class="form-input" list="categorySuggestions" placeholder="Ex: Modelagem 3D CAD" required>
+                        <datalist id="categorySuggestions">
+                            <option value="Modelagem 3D CAD"></option>
+                            <option value="Desenho Técnico"></option>
+                            <option value="Preparação para Manufatura"></option>
+                            <option value="Impressão 3D Técnica"></option>
+                            <option value="Renderização de Produto"></option>
+                            <option value="Matrizes e Moldes"></option>
+                            <option value="Implementos Agrícolas"></option>
+                        </datalist>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="projOrdem" class="form-label">Ordem de exibição</label>
+                        <input type="number" id="projOrdem" class="form-input" value="0" step="1">
+                    </div>
+
+                    <div class="form-field form-field--full">
+                        <label for="projDescricao" class="form-label">Descrição técnica</label>
+                        <textarea id="projDescricao" class="form-textarea" placeholder="Descreva escopo técnico, software utilizado, tolerâncias ou processo de manufatura."></textarea>
+                    </div>
+
+                    <div class="form-field form-field--full">
+                        <label class="form-checkbox-row">
+                            <input type="checkbox" id="projDestaque">
+                            <span>Exibir como projeto em destaque no portfólio</span>
+                        </label>
+                    </div>
+
+                    <div class="form-field form-field--full">
+                        <span class="form-label">Imagens do Projeto (bucket <code>portfolio</code>)</span>
+                        <label for="projectImagesInput" id="uploadDropzone" class="upload-zone">
+                            <i class="ph ph-cloud-arrow-up" aria-hidden="true"></i>
+                            <strong>Clique para selecionar ou arraste imagens aqui</strong>
+                            <span class="form-help">Suporta múltiplas imagens (JPG, PNG, WebP). A primeira imagem será a capa.</span>
+                            <input type="file" id="projectImagesInput" class="sr-only" accept="image/*" multiple>
+                        </label>
+                        <p id="uploadStatus" class="upload-status is-hidden" aria-live="polite"></p>
+                        <div id="imagePreviewGrid" class="image-preview-grid"></div>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" id="cancelProjectModalBtn" class="btn btn-secondary">Cancelar</button>
+                    <button type="submit" id="saveProjectBtn" class="btn btn-primary">
+                        <i class="ph ph-floppy-disk" aria-hidden="true"></i>
+                        <span>Salvar Projeto</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="adminToast" class="admin-toast is-hidden" role="status" aria-live="polite"></div>
+
+</body>
+</html>

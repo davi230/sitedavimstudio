@@ -14,8 +14,9 @@
     <!-- CSS -->
     <link rel="stylesheet" href="css/style.css">
 
-    <!-- Ícones e SDK Supabase (não bloqueantes) -->
+    <!-- Ícones, Animações e SDK Supabase (não bloqueantes) -->
     <script src="https://unpkg.com/@phosphor-icons/web@2.1.1" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
     <script src="js/supabase-client.js" defer></script>
     <script src="js/script.js" defer></script>
@@ -147,50 +148,271 @@
                         </div>
                     </div>
 
-                    <!-- 2. GERADOR DE TEMPLATE -->
+                    <!-- 2. MONTADOR DE ESCOPO INTERATIVO -->
                     <h3 class="subsection-title">
-                        <i class="ph ph-magic-wand icon-cyan" aria-hidden="true"></i>
-                        Escolha seu Modelo de Mensagem:
+                        <i class="ph ph-sliders-horizontal icon-cyan" aria-hidden="true"></i>
+                        Montador de Escopo Interativo
                     </h3>
                     <p class="helper-note">
-                        * O modelo é apenas um guia. Você pode escrever livremente, desde que seja claro e exponha todos os detalhes.
+                        Selecione as opções abaixo para montar sua ficha técnica ao vivo e agilizar seu orçamento.
                     </p>
 
-                    <div class="template-selector" role="radiogroup" aria-label="Modelos de mensagem de orçamento">
-                        <label class="radio-label">
-                            <input type="radio" class="sr-only" name="templateOption" value="geral" checked>
-                            <span class="radio-btn-face">
-                                <i class="ph ph-gear" aria-hidden="true"></i> Mecânica Geral
-                            </span>
-                        </label>
-                        <label class="radio-label">
-                            <input type="radio" class="sr-only" name="templateOption" value="impressao">
-                            <span class="radio-btn-face">
-                                <i class="ph ph-cube" aria-hidden="true"></i> Impressão 3D
-                            </span>
-                        </label>
-                        <label class="radio-label">
-                            <input type="radio" class="sr-only" name="templateOption" value="render">
-                            <span class="radio-btn-face">
-                                <i class="ph ph-image" aria-hidden="true"></i> Render/Imagem
-                            </span>
-                        </label>
-                    </div>
+                    <div id="scopeBuilder" class="scope-builder">
+                        <!-- COLUNA ESQUERDA: CONFIGURADOR -->
+                        <div class="scope-configurator">
 
-                    <div class="editable-box">
-                        <label for="templateArea" class="sr-only">Mensagem para solicitação de orçamento</label>
-                        <textarea id="templateArea" class="custom-textarea" spellcheck="false"></textarea>
+                            <!-- 1. SERVIÇOS DESEJADOS -->
+                            <fieldset class="scope-step">
+                                <legend class="scope-step-legend">
+                                    <span class="scope-step-badge">01</span>
+                                    <span class="scope-step-heading">Serviços desejados</span>
+                                    <span class="scope-step-hint">Seleção múltipla</span>
+                                </legend>
+                                <div class="scope-services-grid">
+                                    <label class="scope-service-card">
+                                        <input type="checkbox" class="sr-only" name="scopeService" value="Modelagem 3D CAD">
+                                        <span class="scope-service-face">
+                                            <span class="scope-service-top">
+                                                <span class="scope-service-icon scope-service-icon--cyan">
+                                                    <i class="ph ph-cube" aria-hidden="true"></i>
+                                                </span>
+                                                <span class="scope-check-indicator" aria-hidden="true">
+                                                    <i class="ph ph-check"></i>
+                                                </span>
+                                            </span>
+                                            <span class="scope-service-title">Modelagem 3D CAD</span>
+                                            <span class="scope-service-desc">Peças sólidas, chaparia e montagens paramétricas</span>
+                                        </span>
+                                    </label>
 
-                        <div class="textarea-actions">
-                            <button type="button" id="copyTemplateBtn" class="copy-btn">
-                                <i class="ph ph-copy" aria-hidden="true"></i>
-                                <span>Copiar Mensagem</span>
-                            </button>
-                            <a id="sendWhatsappBtn" class="whatsapp-send-btn is-disabled" target="_blank" rel="noopener noreferrer" aria-disabled="true">
-                                <i class="ph ph-whatsapp-logo" aria-hidden="true"></i>
-                                <span>Enviar no WhatsApp</span>
-                            </a>
+                                    <label class="scope-service-card">
+                                        <input type="checkbox" class="sr-only" name="scopeService" value="Desenho Técnico 2D (ABNT)">
+                                        <span class="scope-service-face">
+                                            <span class="scope-service-top">
+                                                <span class="scope-service-icon scope-service-icon--magenta">
+                                                    <i class="ph ph-ruler" aria-hidden="true"></i>
+                                                </span>
+                                                <span class="scope-check-indicator" aria-hidden="true">
+                                                    <i class="ph ph-check"></i>
+                                                </span>
+                                            </span>
+                                            <span class="scope-service-title">Desenho Técnico 2D (ABNT)</span>
+                                            <span class="scope-service-desc">Vistas, cortes, cotas e tolerâncias para fábrica</span>
+                                        </span>
+                                    </label>
+
+                                    <label class="scope-service-card">
+                                        <input type="checkbox" class="sr-only" name="scopeService" value="Preparação p/ Manufatura / Impressão 3D">
+                                        <span class="scope-service-face">
+                                            <span class="scope-service-top">
+                                                <span class="scope-service-icon scope-service-icon--yellow">
+                                                    <i class="ph ph-printer" aria-hidden="true"></i>
+                                                </span>
+                                                <span class="scope-check-indicator" aria-hidden="true">
+                                                    <i class="ph ph-check"></i>
+                                                </span>
+                                            </span>
+                                            <span class="scope-service-title">Preparação p/ Manufatura / Impressão 3D</span>
+                                            <span class="scope-service-desc">Usinagem CNC, corte a laser, FDM ou resina técnica</span>
+                                        </span>
+                                    </label>
+
+                                    <label class="scope-service-card">
+                                        <input type="checkbox" class="sr-only" name="scopeService" value="Renderização de Produto">
+                                        <span class="scope-service-face">
+                                            <span class="scope-service-top">
+                                                <span class="scope-service-icon scope-service-icon--success">
+                                                    <i class="ph ph-image" aria-hidden="true"></i>
+                                                </span>
+                                                <span class="scope-check-indicator" aria-hidden="true">
+                                                    <i class="ph ph-check"></i>
+                                                </span>
+                                            </span>
+                                            <span class="scope-service-title">Renderização de Produto</span>
+                                            <span class="scope-service-desc">Imagens realistas para catálogo, manual ou validação</span>
+                                        </span>
+                                    </label>
+                                </div>
+                            </fieldset>
+
+                            <!-- 2. FORMATOS DE ENTREGA -->
+                            <fieldset class="scope-step">
+                                <legend class="scope-step-legend">
+                                    <span class="scope-step-badge">02</span>
+                                    <span class="scope-step-heading">Formatos de entrega</span>
+                                    <span class="scope-step-hint">Seleção múltipla</span>
+                                </legend>
+                                <div class="scope-chips-grid">
+                                    <label class="scope-chip">
+                                        <input type="checkbox" class="sr-only" name="scopeFormat" value="STEP">
+                                        <span class="scope-chip-face">
+                                            <i class="ph ph-file-code" aria-hidden="true"></i>
+                                            <span>STEP</span>
+                                        </span>
+                                    </label>
+                                    <label class="scope-chip">
+                                        <input type="checkbox" class="sr-only" name="scopeFormat" value="DWG">
+                                        <span class="scope-chip-face">
+                                            <i class="ph ph-file-code" aria-hidden="true"></i>
+                                            <span>DWG</span>
+                                        </span>
+                                    </label>
+                                    <label class="scope-chip">
+                                        <input type="checkbox" class="sr-only" name="scopeFormat" value="DXF">
+                                        <span class="scope-chip-face">
+                                            <i class="ph ph-file-code" aria-hidden="true"></i>
+                                            <span>DXF</span>
+                                        </span>
+                                    </label>
+                                    <label class="scope-chip">
+                                        <input type="checkbox" class="sr-only" name="scopeFormat" value="STL">
+                                        <span class="scope-chip-face">
+                                            <i class="ph ph-cube" aria-hidden="true"></i>
+                                            <span>STL</span>
+                                        </span>
+                                    </label>
+                                    <label class="scope-chip">
+                                        <input type="checkbox" class="sr-only" name="scopeFormat" value="PDF Técnico">
+                                        <span class="scope-chip-face">
+                                            <i class="ph ph-file-pdf" aria-hidden="true"></i>
+                                            <span>PDF Técnico</span>
+                                        </span>
+                                    </label>
+                                    <label class="scope-chip">
+                                        <input type="checkbox" class="sr-only" name="scopeFormat" value="PNG/JPG (Render)">
+                                        <span class="scope-chip-face">
+                                            <i class="ph ph-image" aria-hidden="true"></i>
+                                            <span>PNG/JPG (Render)</span>
+                                        </span>
+                                    </label>
+                                </div>
+                            </fieldset>
+
+                            <!-- 3. O QUE VOCÊ JÁ POSSUI? -->
+                            <fieldset class="scope-step">
+                                <legend class="scope-step-legend">
+                                    <span class="scope-step-badge">03</span>
+                                    <span class="scope-step-heading">O que você já possui?</span>
+                                    <span class="scope-step-hint">Seleção única</span>
+                                </legend>
+                                <div class="scope-options-grid">
+                                    <label class="scope-option-card">
+                                        <input type="radio" class="sr-only" name="scopeReference" value="Peça física / medidas">
+                                        <span class="scope-option-face">
+                                            <i class="ph ph-package" aria-hidden="true"></i>
+                                            <span>Peça física / medidas</span>
+                                        </span>
+                                    </label>
+                                    <label class="scope-option-card">
+                                        <input type="radio" class="sr-only" name="scopeReference" value="Rascunho ou fotos">
+                                        <span class="scope-option-face">
+                                            <i class="ph ph-camera" aria-hidden="true"></i>
+                                            <span>Rascunho ou fotos</span>
+                                        </span>
+                                    </label>
+                                    <label class="scope-option-card">
+                                        <input type="radio" class="sr-only" name="scopeReference" value="Arquivo 2D/3D para ajustar">
+                                        <span class="scope-option-face">
+                                            <i class="ph ph-files" aria-hidden="true"></i>
+                                            <span>Arquivo 2D/3D para ajustar</span>
+                                        </span>
+                                    </label>
+                                    <label class="scope-option-card">
+                                        <input type="radio" class="sr-only" name="scopeReference" value="Apenas a ideia">
+                                        <span class="scope-option-face">
+                                            <i class="ph ph-lightbulb" aria-hidden="true"></i>
+                                            <span>Apenas a ideia</span>
+                                        </span>
+                                    </label>
+                                </div>
+                            </fieldset>
+
+                            <!-- 4. URGÊNCIA -->
+                            <fieldset class="scope-step">
+                                <legend class="scope-step-legend">
+                                    <span class="scope-step-badge">04</span>
+                                    <span class="scope-step-heading">Urgência</span>
+                                    <span class="scope-step-hint">Prazo desejado</span>
+                                </legend>
+                                <div class="scope-segmented">
+                                    <label class="scope-segment">
+                                        <input type="radio" class="sr-only" name="scopeUrgency" value="Flexível">
+                                        <span class="scope-segment-face">
+                                            <i class="ph ph-clock" aria-hidden="true"></i>
+                                            <span>Flexível</span>
+                                        </span>
+                                    </label>
+                                    <label class="scope-segment">
+                                        <input type="radio" class="sr-only" name="scopeUrgency" value="Normal">
+                                        <span class="scope-segment-face">
+                                            <i class="ph ph-calendar-check" aria-hidden="true"></i>
+                                            <span>Normal</span>
+                                        </span>
+                                    </label>
+                                    <label class="scope-segment">
+                                        <input type="radio" class="sr-only" name="scopeUrgency" value="Urgente">
+                                        <span class="scope-segment-face">
+                                            <i class="ph ph-lightning" aria-hidden="true"></i>
+                                            <span>Urgente</span>
+                                        </span>
+                                    </label>
+                                </div>
+                            </fieldset>
+
+                            <!-- 5. DETALHES EXTRAS -->
+                            <fieldset class="scope-step">
+                                <legend class="scope-step-legend">
+                                    <span class="scope-step-badge">05</span>
+                                    <span class="scope-step-heading">Detalhes extras</span>
+                                    <span class="scope-step-hint">Opcional</span>
+                                </legend>
+                                <label for="scopeDetails" class="sr-only">Detalhes extras: medidas aproximadas, material ou observações</label>
+                                <textarea id="scopeDetails" class="custom-textarea scope-textarea" rows="4" placeholder="Ex.: Suporte metálico aprox. 120x80mm, aço 1020, furos M6, processo de corte a laser ou impressão 3D FDM..."></textarea>
+                            </fieldset>
+
                         </div>
+
+                        <!-- COLUNA DIREITA: FICHA TÉCNICA AO VIVO (STICKY) -->
+                        <aside class="scope-sheet" aria-label="Ficha técnica ao vivo do projeto">
+                            <header class="scope-sheet-header">
+                                <div class="scope-sheet-title-group">
+                                    <span class="scope-sheet-kicker">
+                                        <i class="ph ph-compass-tool" aria-hidden="true"></i>
+                                        FICHA TÉCNICA AO VIVO
+                                    </span>
+                                    <h4 class="scope-sheet-title">ESCOPO DO PROJETO</h4>
+                                </div>
+                                <div class="scope-sheet-meta">
+                                    <span id="scopeCountBadge" class="scope-sheet-badge">0 itens</span>
+                                    <button type="button" id="clearScopeBtn" class="scope-clear-btn is-hidden" aria-label="Limpar opções selecionadas">
+                                        <i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i>
+                                        <span>Limpar</span>
+                                    </button>
+                                </div>
+                            </header>
+
+                            <div id="scopeSheetBody" class="scope-sheet-body" aria-live="polite">
+                                <div id="scopeSheetEmpty" class="scope-sheet-empty">
+                                    <i class="ph ph-cursor-click" aria-hidden="true"></i>
+                                    <p class="scope-sheet-empty-title">Monte seu escopo técnico</p>
+                                    <p class="scope-sheet-empty-desc">
+                                        Clique nas opções ao lado para preencher sua ficha técnica em tempo real.
+                                    </p>
+                                </div>
+                                <div id="scopeSheetList" class="scope-sheet-list is-hidden"></div>
+                            </div>
+
+                            <footer class="scope-sheet-footer">
+                                <a id="sendWhatsappBtn" class="whatsapp-send-btn scope-sheet-action is-disabled" target="_blank" rel="noopener noreferrer" aria-disabled="true">
+                                    <i class="ph ph-whatsapp-logo" aria-hidden="true"></i>
+                                    <span>Enviar no WhatsApp</span>
+                                </a>
+                                <button type="button" id="copyScopeBtn" class="copy-btn scope-sheet-action scope-copy-btn">
+                                    <i class="ph ph-copy" aria-hidden="true"></i>
+                                    <span>Copiar Ficha</span>
+                                </button>
+                            </footer>
+                        </aside>
                     </div>
 
                     <div id="contactEmailBar" class="contact-channels is-hidden">

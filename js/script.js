@@ -1,32 +1,7 @@
 (() => {
     'use strict';
 
-    const TEMPLATES = Object.freeze({
-        geral: `Olá, Davim Studio. Gostaria de um orçamento.
-
-1. O que é: [Ex: Engrenagem, Suporte, Molde]
-2. Objetivo: [Ex: Usinagem CNC, Substituir peça quebrada]
-3. Medidas/Detalhes: [Ex: Diâmetro 50mm, em anexo foto com régua]
-4. Entrega: [Ex: Arquivo STEP para usinagem]`,
-
-        impressao: `Olá, Davim Studio. Orçamento para Impressão 3D técnica.
-
-1. Peça: [Ex: Suporte funcional, Carcaça eletrônica, Gabarito]
-2. Processo Desejado: [Ex: FDM (Filamento) ou Resina técnica?]
-3. Bico/Resolução: [Ex: Bico 0.4mm padrão ou 0.6mm reforçado]
-4. Finalidade: [Ex: Encaixe dimensional ou esforço mecânico?]
-5. Entrega: [Ex: Arquivo STL otimizado para impressão 3D]`,
-
-        render: `Olá, Davim Studio. Orçamento para Renderização de Produto.
-
-1. Produto: [Ex: Frasco industrial, Equipamento mecânico, Dispositivo]
-2. Referências: [Ex: Fotos do produto real ou inspirações técnicas]
-3. Cenário: [Ex: Fundo branco estúdio ou ambientado?]
-4. Uso da Imagem: [Ex: Catálogo técnico, Site, Manual de montagem]
-5. Entrega: [Ex: 3 Imagens PNG 4K + 1 Animação linear simples]`
-    });
-
-    const COPY_DEFAULT_LABEL = 'Copiar Mensagem';
+    const COPY_DEFAULT_LABEL = 'Copiar Ficha';
     const COPY_SUCCESS_LABEL = 'Copiado!';
     const DEFAULT_WHATSAPP_GREETING = 'Olá, Davim Studio. Gostaria de solicitar um orçamento técnico.';
 
@@ -37,10 +12,45 @@
         modalImages: [],
         modalIndex: 0,
         lastFocusedElement: null,
-        selectedTemplateKey: 'geral',
-        hasUserEditedTemplate: false,
+        hadScopeDetails: false,
         copyResetTimer: null
     };
+
+    function prefersReducedMotion() {
+        return Boolean(
+            window.matchMedia &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        );
+    }
+
+    function getGsap() {
+        if (prefersReducedMotion()) return null;
+        return typeof window.gsap !== 'undefined' ? window.gsap : null;
+    }
+
+    function animateTabEntrance(panel) {
+        const gsap = getGsap();
+        if (!gsap || !panel) return;
+
+        const targets = panel.querySelectorAll(
+            '.section-title, .section-intro, .subsection-title, .card, .mantra-box, .bio-card, .scope-notice, .scope-step, .scope-sheet, .faq-item'
+        );
+        if (targets.length === 0) return;
+
+        gsap.killTweensOf(targets);
+        gsap.fromTo(
+            targets,
+            { opacity: 0, y: 16 },
+            {
+                opacity: 1,
+                y: 0,
+                duration: 0.4,
+                stagger: 0.05,
+                ease: 'power2.out',
+                clearProps: 'transform,opacity'
+            }
+        );
+    }
 
     function getSupabaseClient() {
         return window.DavimSupabase && window.DavimSupabase.client
@@ -170,16 +180,18 @@
     }
 
     /* =========================================
-       3. NAVEGAÇÃO POR ABAS (ACESSÍVEL + HASH)
+       3. NAVEGAÇÃO POR ABAS (ACESSÍVEL + HASH + GSAP)
        ========================================= */
     function initTabs() {
         const buttons = Array.from(document.querySelectorAll('.nav-btn[data-tab]'));
         const panels = Array.from(document.querySelectorAll('.tab-content'));
 
-        function activateTab(tabId, updateHash) {
+        function activateTab(tabId, updateHash, shouldAnimate) {
             const targetPanel = document.getElementById(tabId);
             const targetBtn = buttons.find((btn) => btn.dataset.tab === tabId);
             if (!targetPanel || !targetBtn) return;
+
+            const wasActive = targetPanel.classList.contains('active');
 
             panels.forEach((panel) => {
                 panel.classList.toggle('active', panel.id === tabId);
@@ -194,11 +206,15 @@
             if (updateHash && window.history && window.history.replaceState) {
                 window.history.replaceState(null, '', `#${tabId}`);
             }
+
+            if (shouldAnimate && !wasActive) {
+                animateTabEntrance(targetPanel);
+            }
         }
 
         buttons.forEach((btn) => {
             btn.addEventListener('click', () => {
-                activateTab(btn.dataset.tab, true);
+                activateTab(btn.dataset.tab, true, true);
             });
         });
 
@@ -208,18 +224,341 @@
                 (btn) => btn.dataset.tab === initialHash || btn.dataset.tab === `tab-${initialHash}`
             );
             if (matched) {
-                activateTab(matched.dataset.tab, false);
+                activateTab(matched.dataset.tab, false, true);
+                return;
             }
+        }
+
+        const initialPanel = panels.find((panel) => panel.classList.contains('active'));
+        if (initialPanel) {
+            animateTabEntrance(initialPanel);
         }
     }
 
     /* =========================================
-       4. GERADOR DE TEMPLATES, CÓPIA E WHATSAPP
+       4. MONTADOR DE ESCOPO INTERATIVO, CÓPIA E WHATSAPP
        ========================================= */
+    function readScopeState() {
+        const builder = document.getElementById('scopeBuilder');
+        if (!builder) {
+            return {
+                services: [],
+                formats: [],
+                reference: '',
+                urgency: '',
+                details: ''
+            };
+        }
+
+        const services = Array.from(
+            builder.querySelectorAll('input[name="scopeService"]:checked')
+        ).map((input) => input.value);
+
+        const formats = Array.from(
+            builder.querySelectorAll('input[name="scopeFormat"]:checked')
+        ).map((input) => input.value);
+
+        const referenceInput = builder.querySelector('input[name="scopeReference"]:checked');
+        const urgencyInput = builder.querySelector('input[name="scopeUrgency"]:checked');
+        const detailsInput = document.getElementById('scopeDetails');
+
+        return {
+            services,
+            formats,
+            reference: referenceInput ? referenceInput.value : '',
+            urgency: urgencyInput ? urgencyInput.value : '',
+            details: detailsInput ? detailsInput.value.trim() : ''
+        };
+    }
+
+    function countScopeItems(scope) {
+        return (
+            scope.services.length +
+            scope.formats.length +
+            (scope.reference ? 1 : 0) +
+            (scope.urgency ? 1 : 0) +
+            (scope.details ? 1 : 0)
+        );
+    }
+
+    function buildScopeMessage(scope) {
+        if (countScopeItems(scope) === 0) {
+            return DEFAULT_WHATSAPP_GREETING;
+        }
+
+        const sections = [
+            'Olá, Davim Studio! Gostaria de solicitar um orçamento técnico com o seguinte escopo:'
+        ];
+
+        if (scope.services.length > 0) {
+            const serviceLines = scope.services.map((item) => `- ${item}`).join('\n');
+            sections.push(`*Serviços desejados:*\n${serviceLines}`);
+        }
+
+        if (scope.formats.length > 0) {
+            sections.push(`*Formatos de entrega:*\n${scope.formats.join(', ')}`);
+        }
+
+        if (scope.reference) {
+            sections.push(`*O que já possuo:*\n${scope.reference}`);
+        }
+
+        if (scope.urgency) {
+            sections.push(`*Urgência:*\n${scope.urgency}`);
+        }
+
+        if (scope.details) {
+            sections.push(`*Detalhes extras:*\n${scope.details}`);
+        }
+
+        return sections.join('\n\n');
+    }
+
+    function createScopeSheetGroup(groupKey, iconClass, labelText) {
+        const group = document.createElement('div');
+        group.className = 'scope-sheet-group';
+        group.dataset.scopeGroup = groupKey;
+
+        const label = document.createElement('div');
+        label.className = 'scope-sheet-label';
+
+        const icon = document.createElement('i');
+        icon.className = `ph ${iconClass}`;
+        icon.setAttribute('aria-hidden', 'true');
+
+        const text = document.createElement('span');
+        text.textContent = labelText;
+
+        label.appendChild(icon);
+        label.appendChild(text);
+        group.appendChild(label);
+
+        return group;
+    }
+
+    function animateScopeFeedback(options) {
+        const gsap = getGsap();
+        if (!gsap) return;
+
+        const sheet = document.querySelector('.scope-sheet');
+        const badge = document.getElementById('scopeCountBadge');
+        const emptyEl = document.getElementById('scopeSheetEmpty');
+        const listEl = document.getElementById('scopeSheetList');
+
+        if (badge) {
+            gsap.killTweensOf(badge);
+            gsap.fromTo(
+                badge,
+                { scale: 1.18 },
+                { scale: 1, duration: 0.3, ease: 'power2.out', clearProps: 'transform' }
+            );
+        }
+
+        if (sheet) {
+            gsap.killTweensOf(sheet, 'boxShadow');
+            gsap.fromTo(
+                sheet,
+                { boxShadow: '0 0 0 3px rgba(0, 180, 216, 0.42), 0 18px 34px -12px rgba(15, 23, 42, 0.45)' },
+                {
+                    boxShadow: '0 0 0 1px rgba(0, 180, 216, 0.16), 0 18px 34px -12px rgba(15, 23, 42, 0.45)',
+                    duration: 0.4,
+                    ease: 'power2.out',
+                    clearProps: 'boxShadow'
+                }
+            );
+        }
+
+        if (options.isEmpty && emptyEl) {
+            gsap.killTweensOf(emptyEl);
+            gsap.fromTo(
+                emptyEl,
+                { opacity: 0, y: 10 },
+                { opacity: 1, y: 0, duration: 0.32, ease: 'power2.out', clearProps: 'transform,opacity' }
+            );
+            return;
+        }
+
+        if (!listEl) return;
+
+        if (options.addedValue && options.changedGroup) {
+            const matchingGroup = listEl.querySelector(
+                `[data-scope-group="${options.changedGroup}"]`
+            );
+            const matchingItem = matchingGroup
+                ? Array.from(matchingGroup.querySelectorAll('[data-scope-value]')).find(
+                    (el) => el.dataset.scopeValue === options.addedValue
+                )
+                : null;
+            const target = matchingItem || matchingGroup;
+
+            if (target) {
+                gsap.killTweensOf(target);
+                gsap.fromTo(
+                    target,
+                    { opacity: 0, x: -10, scale: 0.95 },
+                    {
+                        opacity: 1,
+                        x: 0,
+                        scale: 1,
+                        duration: 0.32,
+                        ease: 'power2.out',
+                        clearProps: 'transform,opacity'
+                    }
+                );
+                return;
+            }
+        }
+
+        if (options.changedGroup) {
+            const groupEl = listEl.querySelector(`[data-scope-group="${options.changedGroup}"]`);
+            const target = groupEl || listEl;
+            gsap.killTweensOf(target);
+            gsap.fromTo(
+                target,
+                { opacity: 0.65, x: 4 },
+                {
+                    opacity: 1,
+                    x: 0,
+                    duration: 0.28,
+                    ease: 'power2.out',
+                    clearProps: 'transform,opacity'
+                }
+            );
+        }
+    }
+
+    function renderScopeSheet(options) {
+        const opts = options || {};
+        const emptyEl = document.getElementById('scopeSheetEmpty');
+        const listEl = document.getElementById('scopeSheetList');
+        const badgeEl = document.getElementById('scopeCountBadge');
+        const clearBtn = document.getElementById('clearScopeBtn');
+
+        if (!emptyEl || !listEl) return;
+
+        const scope = readScopeState();
+        const totalItems = countScopeItems(scope);
+        const isEmpty = totalItems === 0;
+
+        if (badgeEl) {
+            badgeEl.textContent = totalItems === 1 ? '1 item' : `${totalItems} itens`;
+        }
+
+        if (clearBtn) {
+            clearBtn.classList.toggle('is-hidden', isEmpty);
+        }
+
+        emptyEl.classList.toggle('is-hidden', !isEmpty);
+        listEl.classList.toggle('is-hidden', isEmpty);
+        listEl.textContent = '';
+
+        if (!isEmpty) {
+            if (scope.services.length > 0) {
+                const group = createScopeSheetGroup('services', 'ph-cube', 'Serviços desejados');
+                const ul = document.createElement('ul');
+                ul.className = 'scope-sheet-items';
+
+                scope.services.forEach((service) => {
+                    const li = document.createElement('li');
+                    li.className = 'scope-sheet-item';
+                    li.dataset.scopeValue = service;
+
+                    const icon = document.createElement('i');
+                    icon.className = 'ph ph-check-circle';
+                    icon.setAttribute('aria-hidden', 'true');
+
+                    const span = document.createElement('span');
+                    span.textContent = service;
+
+                    li.appendChild(icon);
+                    li.appendChild(span);
+                    ul.appendChild(li);
+                });
+
+                group.appendChild(ul);
+                listEl.appendChild(group);
+            }
+
+            if (scope.formats.length > 0) {
+                const group = createScopeSheetGroup('formats', 'ph-export', 'Formatos de entrega');
+                const tags = document.createElement('div');
+                tags.className = 'scope-sheet-tags';
+
+                scope.formats.forEach((format) => {
+                    const tag = document.createElement('span');
+                    tag.className = 'scope-sheet-tag';
+                    tag.dataset.scopeValue = format;
+                    tag.textContent = format;
+                    tags.appendChild(tag);
+                });
+
+                group.appendChild(tags);
+                listEl.appendChild(group);
+            }
+
+            if (scope.reference) {
+                const group = createScopeSheetGroup('reference', 'ph-folder-open', 'O que você já possui');
+                const value = document.createElement('div');
+                value.className = 'scope-sheet-value';
+                value.dataset.scopeValue = scope.reference;
+
+                const icon = document.createElement('i');
+                icon.className = 'ph ph-caret-right';
+                icon.setAttribute('aria-hidden', 'true');
+
+                const text = document.createElement('span');
+                text.textContent = scope.reference;
+
+                value.appendChild(icon);
+                value.appendChild(text);
+                group.appendChild(value);
+                listEl.appendChild(group);
+            }
+
+            if (scope.urgency) {
+                const group = createScopeSheetGroup('urgency', 'ph-clock', 'Urgência');
+                const value = document.createElement('div');
+                value.className = 'scope-sheet-value';
+                value.dataset.scopeValue = scope.urgency;
+
+                const icon = document.createElement('i');
+                icon.className = 'ph ph-lightning';
+                icon.setAttribute('aria-hidden', 'true');
+
+                const text = document.createElement('span');
+                text.textContent = scope.urgency;
+
+                value.appendChild(icon);
+                value.appendChild(text);
+                group.appendChild(value);
+                listEl.appendChild(group);
+            }
+
+            if (scope.details) {
+                const group = createScopeSheetGroup('details', 'ph-note-pencil', 'Detalhes extras');
+                const notes = document.createElement('p');
+                notes.className = 'scope-sheet-notes';
+                notes.dataset.scopeValue = 'details';
+                notes.textContent = scope.details;
+                group.appendChild(notes);
+                listEl.appendChild(group);
+            }
+        }
+
+        syncWhatsAppLinks();
+
+        if (opts.animate) {
+            animateScopeFeedback({
+                isEmpty,
+                changedGroup: opts.changedGroup || '',
+                addedValue: opts.addedValue || ''
+            });
+        }
+    }
+
     function syncWhatsAppLinks() {
         const floatingBtn = document.getElementById('floatingWhatsappBtn');
         const sendBtn = document.getElementById('sendWhatsappBtn');
-        const textarea = document.getElementById('templateArea');
         const hasNumber = Boolean(state.whatsappDigits);
 
         if (floatingBtn) {
@@ -236,10 +575,8 @@
 
         if (sendBtn) {
             if (hasNumber) {
-                const customMessage = textarea && textarea.value.trim()
-                    ? textarea.value.trim()
-                    : DEFAULT_WHATSAPP_GREETING;
-                sendBtn.href = buildWhatsAppUrl(state.whatsappDigits, customMessage);
+                const message = buildScopeMessage(readScopeState());
+                sendBtn.href = buildWhatsAppUrl(state.whatsappDigits, message);
                 sendBtn.classList.remove('is-disabled');
                 sendBtn.removeAttribute('aria-disabled');
             } else {
@@ -280,62 +617,108 @@
         }
     }
 
-    function initTemplates() {
-        const textarea = document.getElementById('templateArea');
-        const radios = Array.from(document.querySelectorAll('input[name="templateOption"]'));
-        const copyBtn = document.getElementById('copyTemplateBtn');
+    async function copyTextToClipboard(text) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            try {
+                await navigator.clipboard.writeText(text);
+                return;
+            } catch (_clipboardErr) {
+                // Fallback para ambientes sem permissão direta da Clipboard API
+            }
+        }
+        copyTextFallback(text);
+    }
 
-        if (!textarea) return;
+    function initScopeBuilder() {
+        const builder = document.getElementById('scopeBuilder');
+        const detailsInput = document.getElementById('scopeDetails');
+        const copyBtn = document.getElementById('copyScopeBtn');
+        const clearBtn = document.getElementById('clearScopeBtn');
 
-        textarea.value = TEMPLATES.geral;
-        state.selectedTemplateKey = 'geral';
-        state.hasUserEditedTemplate = false;
+        if (!builder) return;
 
-        textarea.addEventListener('input', () => {
-            state.hasUserEditedTemplate = textarea.value !== TEMPLATES[state.selectedTemplateKey];
-            syncWhatsAppLinks();
-        });
+        const serviceInputs = Array.from(builder.querySelectorAll('input[name="scopeService"]'));
+        const formatInputs = Array.from(builder.querySelectorAll('input[name="scopeFormat"]'));
+        const referenceInputs = Array.from(builder.querySelectorAll('input[name="scopeReference"]'));
+        const urgencyInputs = Array.from(builder.querySelectorAll('input[name="scopeUrgency"]'));
 
-        radios.forEach((radio) => {
-            radio.addEventListener('change', (event) => {
-                const nextKey = event.target.value;
-                if (!TEMPLATES[nextKey]) return;
-
-                if (state.hasUserEditedTemplate) {
-                    const confirmOverwrite = window.confirm(
-                        'Você editou a mensagem atual. Deseja substituir pelo novo modelo?'
-                    );
-                    if (!confirmOverwrite) {
-                        const previousRadio = radios.find((item) => item.value === state.selectedTemplateKey);
-                        if (previousRadio) previousRadio.checked = true;
-                        return;
-                    }
-                }
-
-                state.selectedTemplateKey = nextKey;
-                state.hasUserEditedTemplate = false;
-                textarea.classList.add('custom-textarea--fading');
-
-                window.setTimeout(() => {
-                    textarea.value = TEMPLATES[nextKey];
-                    textarea.classList.remove('custom-textarea--fading');
-                    syncWhatsAppLinks();
-                }, 150);
+        serviceInputs.forEach((input) => {
+            input.addEventListener('change', () => {
+                renderScopeSheet({
+                    animate: true,
+                    changedGroup: 'services',
+                    addedValue: input.checked ? input.value : ''
+                });
             });
         });
 
+        formatInputs.forEach((input) => {
+            input.addEventListener('change', () => {
+                renderScopeSheet({
+                    animate: true,
+                    changedGroup: 'formats',
+                    addedValue: input.checked ? input.value : ''
+                });
+            });
+        });
+
+        referenceInputs.forEach((input) => {
+            input.addEventListener('change', () => {
+                renderScopeSheet({
+                    animate: true,
+                    changedGroup: 'reference',
+                    addedValue: input.checked ? input.value : ''
+                });
+            });
+        });
+
+        urgencyInputs.forEach((input) => {
+            input.addEventListener('change', () => {
+                renderScopeSheet({
+                    animate: true,
+                    changedGroup: 'urgency',
+                    addedValue: input.checked ? input.value : ''
+                });
+            });
+        });
+
+        if (detailsInput) {
+            detailsInput.addEventListener('input', () => {
+                const hasDetailsNow = detailsInput.value.trim().length > 0;
+                const toggledDetails = hasDetailsNow !== state.hadScopeDetails;
+                state.hadScopeDetails = hasDetailsNow;
+
+                renderScopeSheet({
+                    animate: toggledDetails,
+                    changedGroup: toggledDetails ? 'details' : '',
+                    addedValue: hasDetailsNow && toggledDetails ? 'details' : ''
+                });
+            });
+        }
+
+        if (clearBtn) {
+            clearBtn.addEventListener('click', () => {
+                const allInputs = builder.querySelectorAll('input[type="checkbox"], input[type="radio"]');
+                allInputs.forEach((input) => {
+                    input.checked = false;
+                });
+                if (detailsInput) {
+                    detailsInput.value = '';
+                }
+                state.hadScopeDetails = false;
+                renderScopeSheet({
+                    animate: true,
+                    changedGroup: 'clear'
+                });
+            });
+        }
+
         if (copyBtn) {
             copyBtn.addEventListener('click', async () => {
-                const textToCopy = textarea.value;
-                textarea.select();
-                textarea.setSelectionRange(0, textToCopy.length);
+                const textToCopy = buildScopeMessage(readScopeState());
 
                 try {
-                    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-                        await navigator.clipboard.writeText(textToCopy);
-                    } else {
-                        copyTextFallback(textToCopy);
-                    }
+                    await copyTextToClipboard(textToCopy);
 
                     if (state.copyResetTimer) {
                         clearTimeout(state.copyResetTimer);
@@ -343,15 +726,27 @@
 
                     setCopyButtonVisual(copyBtn, true);
 
+                    const gsap = getGsap();
+                    if (gsap) {
+                        gsap.killTweensOf(copyBtn);
+                        gsap.fromTo(
+                            copyBtn,
+                            { scale: 0.96 },
+                            { scale: 1, duration: 0.25, ease: 'power2.out', clearProps: 'transform' }
+                        );
+                    }
+
                     state.copyResetTimer = window.setTimeout(() => {
                         setCopyButtonVisual(copyBtn, false);
                         state.copyResetTimer = null;
                     }, 2000);
                 } catch (_err) {
-                    window.alert('Não foi possível copiar automaticamente. Por favor, selecione e copie o texto.');
+                    window.alert('Não foi possível copiar automaticamente. Por favor, tente novamente.');
                 }
             });
         }
+
+        renderScopeSheet({ animate: false });
     }
 
     /* =========================================
@@ -754,8 +1149,8 @@
         const configMap = buildConfigMap(rows);
 
         const whatsappRaw = getConfigValue(configMap, [
-            'whatsapp',
             'whatsapp_numero',
+            'whatsapp',
             'numero_whatsapp',
             'telefone_whatsapp'
         ]);
@@ -834,7 +1229,7 @@
         initYear();
         initSlider();
         initTabs();
-        initTemplates();
+        initScopeBuilder();
         initModalEvents();
         syncWhatsAppLinks();
         loadConfigurations();

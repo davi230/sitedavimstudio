@@ -3,16 +3,21 @@
 
     const COPY_DEFAULT_LABEL = 'Copiar Ficha';
     const COPY_SUCCESS_LABEL = 'Copiado!';
-    const DEFAULT_WHATSAPP_GREETING = 'Olá, Davim Studio. Gostaria de solicitar um orçamento técnico.';
+    const DEFAULT_WHATSAPP_NUMBER = '553597198854';
+    const DEFAULT_WHATSAPP_GREETING = 'Olá, Davim Studio! Gostaria de solicitar um orçamento técnico.';
 
     const state = {
-        whatsappDigits: '',
+        whatsappDigits: DEFAULT_WHATSAPP_NUMBER,
         projects: [],
         activeCategory: 'Todas',
         modalImages: [],
         modalIndex: 0,
         lastFocusedElement: null,
-        hadScopeDetails: false,
+        filledTextFields: {
+            client: false,
+            details: false,
+            referenceLink: false
+        },
         copyResetTimer: null
     };
 
@@ -246,7 +251,10 @@
                 formats: [],
                 reference: '',
                 urgency: '',
-                details: ''
+                client: '',
+                details: '',
+                referenceLink: '',
+                sendFilesWhatsapp: false
             };
         }
 
@@ -260,14 +268,20 @@
 
         const referenceInput = builder.querySelector('input[name="scopeReference"]:checked');
         const urgencyInput = builder.querySelector('input[name="scopeUrgency"]:checked');
+        const clientInput = document.getElementById('scopeClient');
         const detailsInput = document.getElementById('scopeDetails');
+        const referenceLinkInput = document.getElementById('scopeReferenceLink');
+        const sendFilesInput = document.getElementById('scopeSendFilesWhatsapp');
 
         return {
             services,
             formats,
             reference: referenceInput ? referenceInput.value : '',
             urgency: urgencyInput ? urgencyInput.value : '',
-            details: detailsInput ? detailsInput.value.trim() : ''
+            client: clientInput ? clientInput.value.trim() : '',
+            details: detailsInput ? detailsInput.value.trim() : '',
+            referenceLink: referenceLinkInput ? referenceLinkInput.value.trim() : '',
+            sendFilesWhatsapp: Boolean(sendFilesInput && sendFilesInput.checked)
         };
     }
 
@@ -277,7 +291,10 @@
             scope.formats.length +
             (scope.reference ? 1 : 0) +
             (scope.urgency ? 1 : 0) +
-            (scope.details ? 1 : 0)
+            (scope.client ? 1 : 0) +
+            (scope.details ? 1 : 0) +
+            (scope.referenceLink ? 1 : 0) +
+            (scope.sendFilesWhatsapp ? 1 : 0)
         );
     }
 
@@ -286,9 +303,11 @@
             return DEFAULT_WHATSAPP_GREETING;
         }
 
-        const sections = [
-            'Olá, Davim Studio! Gostaria de solicitar um orçamento técnico com o seguinte escopo:'
-        ];
+        const sections = [DEFAULT_WHATSAPP_GREETING];
+
+        if (scope.client) {
+            sections.push(`*Cliente:* ${scope.client}`);
+        }
 
         if (scope.services.length > 0) {
             const serviceLines = scope.services.map((item) => `- ${item}`).join('\n');
@@ -308,7 +327,18 @@
         }
 
         if (scope.details) {
-            sections.push(`*Detalhes extras:*\n${scope.details}`);
+            sections.push(`*Descrição da demanda:*\n${scope.details}`);
+        }
+
+        const referenceLines = [];
+        if (scope.referenceLink) {
+            referenceLines.push(`- Link: ${scope.referenceLink}`);
+        }
+        if (scope.sendFilesWhatsapp) {
+            referenceLines.push('- Vou enviar fotos/arquivos diretamente no WhatsApp');
+        }
+        if (referenceLines.length > 0) {
+            sections.push(`*Referências / Arquivos:*\n${referenceLines.join('\n')}`);
         }
 
         return sections.join('\n\n');
@@ -433,12 +463,14 @@
         const listEl = document.getElementById('scopeSheetList');
         const badgeEl = document.getElementById('scopeCountBadge');
         const clearBtn = document.getElementById('clearScopeBtn');
+        const previewEl = document.getElementById('scopeMessagePreview');
 
         if (!emptyEl || !listEl) return;
 
         const scope = readScopeState();
         const totalItems = countScopeItems(scope);
         const isEmpty = totalItems === 0;
+        const message = buildScopeMessage(scope);
 
         if (badgeEl) {
             badgeEl.textContent = totalItems === 1 ? '1 item' : `${totalItems} itens`;
@@ -453,6 +485,25 @@
         listEl.textContent = '';
 
         if (!isEmpty) {
+            if (scope.client) {
+                const group = createScopeSheetGroup('client', 'ph-user', 'Cliente');
+                const value = document.createElement('div');
+                value.className = 'scope-sheet-value';
+                value.dataset.scopeValue = 'client';
+
+                const icon = document.createElement('i');
+                icon.className = 'ph ph-identification-card';
+                icon.setAttribute('aria-hidden', 'true');
+
+                const text = document.createElement('span');
+                text.textContent = scope.client;
+
+                value.appendChild(icon);
+                value.appendChild(text);
+                group.appendChild(value);
+                listEl.appendChild(group);
+            }
+
             if (scope.services.length > 0) {
                 const group = createScopeSheetGroup('services', 'ph-cube', 'Serviços desejados');
                 const ul = document.createElement('ul');
@@ -535,7 +586,7 @@
             }
 
             if (scope.details) {
-                const group = createScopeSheetGroup('details', 'ph-note-pencil', 'Detalhes extras');
+                const group = createScopeSheetGroup('details', 'ph-note-pencil', 'Descrição da demanda');
                 const notes = document.createElement('p');
                 notes.className = 'scope-sheet-notes';
                 notes.dataset.scopeValue = 'details';
@@ -543,9 +594,56 @@
                 group.appendChild(notes);
                 listEl.appendChild(group);
             }
+
+            if (scope.referenceLink || scope.sendFilesWhatsapp) {
+                const group = createScopeSheetGroup('references', 'ph-paperclip', 'Referências / Arquivos');
+                const ul = document.createElement('ul');
+                ul.className = 'scope-sheet-items';
+
+                if (scope.referenceLink) {
+                    const li = document.createElement('li');
+                    li.className = 'scope-sheet-item';
+                    li.dataset.scopeValue = 'referenceLink';
+
+                    const icon = document.createElement('i');
+                    icon.className = 'ph ph-link';
+                    icon.setAttribute('aria-hidden', 'true');
+
+                    const span = document.createElement('span');
+                    span.textContent = scope.referenceLink;
+
+                    li.appendChild(icon);
+                    li.appendChild(span);
+                    ul.appendChild(li);
+                }
+
+                if (scope.sendFilesWhatsapp) {
+                    const li = document.createElement('li');
+                    li.className = 'scope-sheet-item';
+                    li.dataset.scopeValue = 'sendFilesWhatsapp';
+
+                    const icon = document.createElement('i');
+                    icon.className = 'ph ph-whatsapp-logo';
+                    icon.setAttribute('aria-hidden', 'true');
+
+                    const span = document.createElement('span');
+                    span.textContent = 'Fotos/arquivos serão enviados no WhatsApp';
+
+                    li.appendChild(icon);
+                    li.appendChild(span);
+                    ul.appendChild(li);
+                }
+
+                group.appendChild(ul);
+                listEl.appendChild(group);
+            }
         }
 
-        syncWhatsAppLinks();
+        if (previewEl) {
+            previewEl.textContent = message;
+        }
+
+        syncWhatsAppLinks(message);
 
         if (opts.animate) {
             animateScopeFeedback({
@@ -556,34 +654,24 @@
         }
     }
 
-    function syncWhatsAppLinks() {
+    function syncWhatsAppLinks(prebuiltMessage) {
         const floatingBtn = document.getElementById('floatingWhatsappBtn');
         const sendBtn = document.getElementById('sendWhatsappBtn');
-        const hasNumber = Boolean(state.whatsappDigits);
+        const digits = state.whatsappDigits || DEFAULT_WHATSAPP_NUMBER;
 
         if (floatingBtn) {
-            if (hasNumber) {
-                floatingBtn.href = buildWhatsAppUrl(state.whatsappDigits, DEFAULT_WHATSAPP_GREETING);
-                floatingBtn.classList.remove('is-disabled');
-                floatingBtn.removeAttribute('aria-disabled');
-            } else {
-                floatingBtn.removeAttribute('href');
-                floatingBtn.classList.add('is-disabled');
-                floatingBtn.setAttribute('aria-disabled', 'true');
-            }
+            floatingBtn.href = buildWhatsAppUrl(digits, DEFAULT_WHATSAPP_GREETING);
+            floatingBtn.classList.remove('is-disabled');
+            floatingBtn.removeAttribute('aria-disabled');
         }
 
         if (sendBtn) {
-            if (hasNumber) {
-                const message = buildScopeMessage(readScopeState());
-                sendBtn.href = buildWhatsAppUrl(state.whatsappDigits, message);
-                sendBtn.classList.remove('is-disabled');
-                sendBtn.removeAttribute('aria-disabled');
-            } else {
-                sendBtn.removeAttribute('href');
-                sendBtn.classList.add('is-disabled');
-                sendBtn.setAttribute('aria-disabled', 'true');
-            }
+            const message = typeof prebuiltMessage === 'string'
+                ? prebuiltMessage
+                : buildScopeMessage(readScopeState());
+            sendBtn.href = buildWhatsAppUrl(digits, message);
+            sendBtn.classList.remove('is-disabled');
+            sendBtn.removeAttribute('aria-disabled');
         }
     }
 
@@ -629,9 +717,27 @@
         copyTextFallback(text);
     }
 
+    function bindTextFieldScopeSync(inputEl, fieldKey, groupKey, valueKey) {
+        if (!inputEl) return;
+        inputEl.addEventListener('input', () => {
+            const hasValueNow = inputEl.value.trim().length > 0;
+            const toggled = hasValueNow !== state.filledTextFields[fieldKey];
+            state.filledTextFields[fieldKey] = hasValueNow;
+
+            renderScopeSheet({
+                animate: toggled,
+                changedGroup: toggled ? groupKey : '',
+                addedValue: hasValueNow && toggled ? valueKey : ''
+            });
+        });
+    }
+
     function initScopeBuilder() {
         const builder = document.getElementById('scopeBuilder');
+        const clientInput = document.getElementById('scopeClient');
         const detailsInput = document.getElementById('scopeDetails');
+        const referenceLinkInput = document.getElementById('scopeReferenceLink');
+        const sendFilesInput = document.getElementById('scopeSendFilesWhatsapp');
         const copyBtn = document.getElementById('copyScopeBtn');
         const clearBtn = document.getElementById('clearScopeBtn');
 
@@ -682,30 +788,36 @@
             });
         });
 
-        if (detailsInput) {
-            detailsInput.addEventListener('input', () => {
-                const hasDetailsNow = detailsInput.value.trim().length > 0;
-                const toggledDetails = hasDetailsNow !== state.hadScopeDetails;
-                state.hadScopeDetails = hasDetailsNow;
+        bindTextFieldScopeSync(clientInput, 'client', 'client', 'client');
+        bindTextFieldScopeSync(detailsInput, 'details', 'details', 'details');
+        bindTextFieldScopeSync(referenceLinkInput, 'referenceLink', 'references', 'referenceLink');
 
+        if (sendFilesInput) {
+            sendFilesInput.addEventListener('change', () => {
                 renderScopeSheet({
-                    animate: toggledDetails,
-                    changedGroup: toggledDetails ? 'details' : '',
-                    addedValue: hasDetailsNow && toggledDetails ? 'details' : ''
+                    animate: true,
+                    changedGroup: 'references',
+                    addedValue: sendFilesInput.checked ? 'sendFilesWhatsapp' : ''
                 });
             });
         }
 
         if (clearBtn) {
             clearBtn.addEventListener('click', () => {
-                const allInputs = builder.querySelectorAll('input[type="checkbox"], input[type="radio"]');
-                allInputs.forEach((input) => {
+                const checkableInputs = builder.querySelectorAll('input[type="checkbox"], input[type="radio"]');
+                checkableInputs.forEach((input) => {
                     input.checked = false;
                 });
-                if (detailsInput) {
-                    detailsInput.value = '';
-                }
-                state.hadScopeDetails = false;
+
+                const textInputs = builder.querySelectorAll('input[type="text"], textarea');
+                textInputs.forEach((input) => {
+                    input.value = '';
+                });
+
+                state.filledTextFields.client = false;
+                state.filledTextFields.details = false;
+                state.filledTextFields.referenceLink = false;
+
                 renderScopeSheet({
                     animate: true,
                     changedGroup: 'clear'
@@ -1154,7 +1266,8 @@
             'numero_whatsapp',
             'telefone_whatsapp'
         ]);
-        state.whatsappDigits = normalizeWhatsAppDigits(whatsappRaw);
+        const normalizedWhatsApp = normalizeWhatsAppDigits(whatsappRaw);
+        state.whatsappDigits = normalizedWhatsApp || DEFAULT_WHATSAPP_NUMBER;
         syncWhatsAppLinks();
 
         const email = getConfigValue(configMap, ['email', 'contato_email', 'email_contato']);

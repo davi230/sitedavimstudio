@@ -56,6 +56,7 @@
     --font-sans: 'Inter', sans-serif;
     --font-display: 'Poppins', sans-serif;
     --shadow-card: 0 4px 6px -1px rgba(15, 23, 42, 0.08), 0 2px 4px -1px rgba(15, 23, 42, 0.05);
+    --shadow-control: 0 2px 5px rgba(15, 23, 42, 0.06);
     --shadow-blueprint: 0 18px 34px -12px rgba(15, 23, 42, 0.45), 0 0 0 1px rgba(0, 180, 216, 0.16);
     --shadow-modal: 0 24px 48px -12px rgba(15, 23, 42, 0.45);
     --radius-lg: 16px;
@@ -192,16 +193,24 @@ h4 {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 6px;
+    width: 100%;
     color: var(--text-sidebar);
     text-decoration: none;
-    font-size: 0.8rem;
-    padding: 8px 10px;
+    font-size: 0.72rem;
+    padding: 8px 8px;
     border-radius: var(--radius-sm);
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--blueprint-surface);
     border: 1px solid var(--border-sidebar-divider);
     transition: var(--transition);
-    word-break: break-word;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sidebar-contact-link i {
+    flex-shrink: 0;
+    font-size: 14px;
 }
 
 .sidebar-contact-link:hover,
@@ -943,7 +952,7 @@ h4 {
 .scope-configurator {
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: 22px;
     min-width: 0;
 }
 
@@ -954,12 +963,17 @@ h4 {
     min-width: 0;
 }
 
+.scope-step + .scope-step {
+    padding-top: 22px;
+    border-top: 1px solid var(--border-light);
+}
+
 .scope-step-legend {
     display: flex;
     align-items: center;
     gap: 10px;
     width: 100%;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
     flex-wrap: wrap;
 }
 
@@ -967,28 +981,30 @@ h4 {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 28px;
-    height: 24px;
-    padding: 0 7px;
+    min-width: 32px;
+    height: 26px;
+    padding: 0 8px;
     border-radius: var(--radius-pill);
-    background: var(--cmyk-cyan-soft);
-    color: var(--cmyk-cyan-dark);
+    background: var(--cmyk-key);
+    color: var(--text-inverse);
     font-family: var(--font-display);
-    font-size: 0.72rem;
+    font-size: 0.76rem;
     font-weight: 700;
     letter-spacing: 0.04em;
+    box-shadow: var(--shadow-control);
 }
 
 .scope-step-heading {
     font-family: var(--font-display);
-    font-size: 0.96rem;
-    font-weight: 600;
+    font-size: 1.08rem;
+    font-weight: 700;
     color: var(--cmyk-key);
+    letter-spacing: -0.01em;
 }
 
 .scope-step-hint {
     margin-left: auto;
-    font-size: 0.75rem;
+    font-size: 0.76rem;
     color: var(--text-light);
     font-weight: 600;
 }
@@ -1012,9 +1028,10 @@ h4 {
     gap: 8px;
     height: 100%;
     padding: 16px;
-    background: var(--bg-card);
-    border: 1px solid var(--border-light);
+    background: var(--bg-subtle);
+    border: 1.5px solid var(--border-input);
     border-radius: var(--radius-md);
+    box-shadow: var(--shadow-control);
     transition: var(--transition);
 }
 
@@ -1067,35 +1084,36 @@ h4 {
     justify-content: center;
     font-size: 13px;
     color: transparent;
-    background: var(--bg-subtle);
+    background: var(--bg-card);
     transition: var(--transition);
     flex-shrink: 0;
 }
 
 .scope-service-title {
     font-family: var(--font-display);
-    font-size: 0.9rem;
+    font-size: 0.92rem;
     font-weight: 600;
     color: var(--cmyk-key);
     line-height: 1.3;
 }
 
 .scope-service-desc {
-    font-size: 0.78rem;
+    font-size: 0.79rem;
     color: var(--text-light);
     line-height: 1.4;
 }
 
 .scope-service-card:hover .scope-service-face {
     border-color: var(--cmyk-cyan);
+    background: var(--bg-card);
     transform: translateY(-2px);
-    box-shadow: var(--shadow-card);
+    box-shadow: 0 6px 14px var(--cmyk-cyan-soft);
 }
 
 .scope-service-card input:checked + .scope-service-face {
-    border-color: var(--cmyk-cyan);
+    border: 2px solid var(--cmyk-cyan);
     background: var(--cmyk-cyan-soft);
-    box-shadow: 0 4px 12px var(--cmyk-cyan-glow);
+    box-shadow: 0 6px 16px var(--cmyk-cyan-glow);
 }
 
 .scope-service-card input:checked + .scope-service-face .scope-check-indicator {
@@ -1128,9 +1146,10 @@ h4 {
     padding: 9px 15px;
     border-radius: var(--radius-pill);
     background: var(--bg-subtle);
-    border: 1px solid var(--border-light);
+    border: 1.5px solid var(--border-input);
+    box-shadow: var(--shadow-control);
     color: var(--text-main);
-    font-size: 0.84rem;
+    font-size: 0.85rem;
     font-weight: 600;
     transition: var(--transition);
 }
@@ -1143,7 +1162,9 @@ h4 {
 
 .scope-chip:hover .scope-chip-face {
     border-color: var(--cmyk-cyan);
+    background: var(--bg-card);
     color: var(--cmyk-cyan-dark);
+    box-shadow: 0 4px 12px var(--cmyk-cyan-soft);
 }
 
 .scope-chip:hover .scope-chip-face i {
@@ -1152,9 +1173,9 @@ h4 {
 
 .scope-chip input:checked + .scope-chip-face {
     background: var(--cmyk-cyan);
-    border-color: var(--cmyk-cyan);
+    border: 2px solid var(--cmyk-cyan);
     color: var(--text-inverse);
-    box-shadow: 0 4px 10px var(--cmyk-cyan-glow);
+    box-shadow: 0 6px 14px var(--cmyk-cyan-glow);
 }
 
 .scope-chip input:checked + .scope-chip-face i {
@@ -1186,8 +1207,9 @@ h4 {
     height: 100%;
     padding: 13px 15px;
     border-radius: var(--radius-sm);
-    background: var(--bg-card);
-    border: 1px solid var(--border-light);
+    background: var(--bg-subtle);
+    border: 1.5px solid var(--border-input);
+    box-shadow: var(--shadow-control);
     color: var(--text-main);
     font-size: 0.86rem;
     font-weight: 600;
@@ -1203,14 +1225,16 @@ h4 {
 
 .scope-option-card:hover .scope-option-face {
     border-color: var(--cmyk-cyan);
+    background: var(--bg-card);
     color: var(--cmyk-cyan-dark);
+    box-shadow: 0 4px 12px var(--cmyk-cyan-soft);
 }
 
 .scope-option-card input:checked + .scope-option-face {
     background: var(--cmyk-cyan);
-    border-color: var(--cmyk-cyan);
+    border: 2px solid var(--cmyk-cyan);
     color: var(--text-inverse);
-    box-shadow: 0 4px 10px var(--cmyk-cyan-glow);
+    box-shadow: 0 6px 14px var(--cmyk-cyan-glow);
 }
 
 .scope-option-card input:checked + .scope-option-face i {
@@ -1229,8 +1253,9 @@ h4 {
     gap: 6px;
     padding: 5px;
     background: var(--bg-subtle);
-    border: 1px solid var(--border-light);
+    border: 1.5px solid var(--border-input);
     border-radius: var(--radius-md);
+    box-shadow: var(--shadow-control);
 }
 
 .scope-segment {
@@ -1246,9 +1271,10 @@ h4 {
     gap: 7px;
     padding: 11px 10px;
     border-radius: var(--radius-sm);
-    color: var(--text-light);
+    border: 1.5px solid transparent;
+    color: var(--text-main);
     font-family: var(--font-display);
-    font-size: 0.85rem;
+    font-size: 0.86rem;
     font-weight: 600;
     transition: var(--transition);
     text-align: center;
@@ -1261,12 +1287,14 @@ h4 {
 .scope-segment:hover .scope-segment-face {
     color: var(--cmyk-cyan-dark);
     background: var(--bg-card);
+    border-color: var(--cmyk-cyan);
 }
 
 .scope-segment input:checked + .scope-segment-face {
     background: var(--cmyk-cyan);
+    border: 2px solid var(--cmyk-cyan);
     color: var(--text-inverse);
-    box-shadow: 0 4px 10px var(--cmyk-cyan-glow);
+    box-shadow: 0 6px 14px var(--cmyk-cyan-glow);
 }
 
 .scope-segment input:focus-visible + .scope-segment-face {
@@ -1274,21 +1302,80 @@ h4 {
     outline-offset: 2px;
 }
 
-/* 5. Detalhes Extras */
+/* 5. Briefing e Referências */
+.scope-briefing-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.scope-field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.scope-field-label {
+    font-family: var(--font-display);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--cmyk-key);
+}
+
+.scope-field-optional {
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 400;
+    color: var(--text-light);
+}
+
+.scope-text-input {
+    width: 100%;
+    padding: 12px 15px;
+    background: var(--bg-subtle);
+    border: 1.5px solid var(--border-input);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-control);
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    color: var(--text-main);
+    outline: none;
+    transition: var(--transition);
+}
+
+.scope-text-input::placeholder {
+    color: var(--text-light);
+}
+
+.scope-text-input:hover {
+    border-color: var(--cmyk-cyan);
+}
+
+.scope-text-input:focus {
+    border-color: var(--cmyk-cyan);
+    background: var(--bg-card);
+    box-shadow: 0 0 0 3px var(--cmyk-cyan-soft);
+}
+
 .custom-textarea {
     width: 100%;
-    min-height: 112px;
+    min-height: 118px;
     background: var(--bg-subtle);
-    border: 1px solid var(--border-input);
+    border: 1.5px solid var(--border-input);
     border-radius: var(--radius-md);
-    padding: 16px;
+    box-shadow: var(--shadow-control);
+    padding: 15px 16px;
     font-family: var(--font-sans);
-    font-size: 0.92rem;
+    font-size: 0.9rem;
     color: var(--text-main);
     resize: vertical;
     outline: none;
     transition: var(--transition);
     line-height: 1.55;
+}
+
+.custom-textarea:hover {
+    border-color: var(--cmyk-cyan);
 }
 
 .custom-textarea:focus {
@@ -1299,6 +1386,65 @@ h4 {
 
 .scope-textarea::placeholder {
     color: var(--text-light);
+}
+
+.scope-toggle-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+    padding: 11px 14px;
+    background: var(--bg-subtle);
+    border: 1.5px solid var(--border-input);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-control);
+    cursor: pointer;
+    transition: var(--transition);
+    position: relative;
+}
+
+.scope-toggle-check:hover {
+    border-color: var(--cmyk-cyan);
+    background: var(--bg-card);
+}
+
+.scope-toggle-box {
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    border: 1.5px solid var(--border-input);
+    background: var(--bg-card);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    color: transparent;
+    flex-shrink: 0;
+    transition: var(--transition);
+}
+
+.scope-toggle-text {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-main);
+    line-height: 1.35;
+}
+
+.scope-toggle-check:has(input:checked) {
+    border: 2px solid var(--cmyk-cyan);
+    background: var(--cmyk-cyan-soft);
+    box-shadow: 0 4px 12px var(--cmyk-cyan-glow);
+}
+
+.scope-toggle-check input:checked + .scope-toggle-box {
+    background: var(--cmyk-cyan);
+    border-color: var(--cmyk-cyan);
+    color: var(--text-inverse);
+}
+
+.scope-toggle-check input:focus-visible + .scope-toggle-box {
+    outline: 2px solid var(--cmyk-key);
+    outline-offset: 2px;
 }
 
 /* --- COLUNA DIREITA: FICHA TÉCNICA AO VIVO (BLUEPRINT STICKY) --- */
@@ -1320,7 +1466,7 @@ h4 {
 }
 
 .scope-sheet-header {
-    padding: 20px 22px 16px;
+    padding: 18px 20px 14px;
     border-bottom: 1px solid var(--border-sidebar-divider);
     display: flex;
     align-items: flex-start;
@@ -1398,8 +1544,8 @@ h4 {
 }
 
 .scope-sheet-body {
-    padding: 20px 22px;
-    min-height: 210px;
+    padding: 18px 20px;
+    min-height: 150px;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -1407,27 +1553,27 @@ h4 {
 
 .scope-sheet-empty {
     text-align: center;
-    padding: 24px 12px;
+    padding: 18px 10px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
 }
 
 .scope-sheet-empty i {
-    font-size: 36px;
+    font-size: 32px;
     color: var(--cmyk-cyan);
 }
 
 .scope-sheet-empty-title {
     font-family: var(--font-display);
-    font-size: 0.96rem;
+    font-size: 0.94rem;
     font-weight: 600;
     color: var(--text-inverse);
 }
 
 .scope-sheet-empty-desc {
-    font-size: 0.84rem;
+    font-size: 0.82rem;
     color: var(--text-sidebar-muted);
     max-width: 280px;
     line-height: 1.5;
@@ -1436,11 +1582,11 @@ h4 {
 .scope-sheet-list {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 13px;
 }
 
 .scope-sheet-group {
-    padding-bottom: 14px;
+    padding-bottom: 12px;
     border-bottom: 1px dashed var(--border-sidebar-divider);
 }
 
@@ -1453,28 +1599,29 @@ h4 {
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 0.7rem;
+    font-size: 0.69rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: var(--cmyk-cyan);
-    margin-bottom: 8px;
+    margin-bottom: 6px;
 }
 
 .scope-sheet-items {
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 5px;
 }
 
 .scope-sheet-item {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 0.88rem;
+    font-size: 0.85rem;
     color: var(--text-inverse);
     line-height: 1.4;
+    word-break: break-word;
 }
 
 .scope-sheet-item i {
@@ -1492,12 +1639,12 @@ h4 {
 .scope-sheet-tag {
     display: inline-flex;
     align-items: center;
-    padding: 4px 10px;
+    padding: 3px 9px;
     border-radius: var(--radius-pill);
     background: var(--blueprint-surface);
     border: 1px solid var(--blueprint-border);
     color: var(--text-inverse);
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 600;
 }
 
@@ -1505,30 +1652,93 @@ h4 {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     font-weight: 600;
     color: var(--text-inverse);
+    word-break: break-word;
 }
 
 .scope-sheet-value i {
     color: var(--cmyk-yellow);
     font-size: 16px;
+    flex-shrink: 0;
 }
 
 .scope-sheet-notes {
-    font-size: 0.84rem;
+    font-size: 0.82rem;
     color: var(--text-sidebar);
     background: var(--blueprint-surface);
     border-left: 3px solid var(--cmyk-cyan);
     border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-    padding: 10px 12px;
+    padding: 9px 11px;
     white-space: pre-wrap;
     word-break: break-word;
     line-height: 1.5;
 }
 
+/* --- PRÉVIA DA MENSAGEM AO VIVO --- */
+.scope-preview-section {
+    padding: 14px 20px 16px;
+    border-top: 1px solid var(--border-sidebar-divider);
+    background: var(--blueprint-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.scope-preview-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.scope-preview-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-display);
+    font-size: 0.74rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-inverse);
+}
+
+.scope-preview-label i {
+    color: var(--color-whatsapp);
+    font-size: 16px;
+}
+
+.scope-preview-tag {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--text-sidebar-muted);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.scope-preview-box {
+    margin: 0;
+    padding: 12px 14px;
+    max-height: 168px;
+    overflow-y: auto;
+    background: var(--bg-dark-media);
+    border: 1px solid var(--border-sidebar-divider);
+    border-left: 3px solid var(--color-whatsapp);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    line-height: 1.55;
+    color: var(--text-sidebar);
+    white-space: pre-wrap;
+    word-break: break-word;
+    scrollbar-width: thin;
+    scrollbar-color: var(--cmyk-cyan) transparent;
+}
+
 .scope-sheet-footer {
-    padding: 16px 22px 20px;
+    padding: 14px 20px 18px;
     border-top: 1px solid var(--border-sidebar-divider);
     background: var(--blueprint-surface);
     display: flex;

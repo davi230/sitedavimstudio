@@ -359,15 +359,44 @@
                                 </div>
                             </fieldset>
 
-                            <!-- 5. DETALHES EXTRAS -->
+                            <!-- 5. BRIEFING E REFERÊNCIAS -->
                             <fieldset class="scope-step">
                                 <legend class="scope-step-legend">
                                     <span class="scope-step-badge">05</span>
-                                    <span class="scope-step-heading">Detalhes extras</span>
-                                    <span class="scope-step-hint">Opcional</span>
+                                    <span class="scope-step-heading">Briefing e referências</span>
+                                    <span class="scope-step-hint">Detalhes do projeto</span>
                                 </legend>
-                                <label for="scopeDetails" class="sr-only">Detalhes extras: medidas aproximadas, material ou observações</label>
-                                <textarea id="scopeDetails" class="custom-textarea scope-textarea" rows="4" placeholder="Ex.: Suporte metálico aprox. 120x80mm, aço 1020, furos M6, processo de corte a laser ou impressão 3D FDM..."></textarea>
+
+                                <div class="scope-briefing-fields">
+                                    <div class="scope-field">
+                                        <label for="scopeClient" class="scope-field-label">
+                                            Seu nome ou empresa <span class="scope-field-optional">(opcional)</span>
+                                        </label>
+                                        <input type="text" id="scopeClient" class="scope-text-input" placeholder="Ex.: João Silva — Metalúrgica Alfa" autocomplete="name">
+                                    </div>
+
+                                    <div class="scope-field">
+                                        <label for="scopeDetails" class="scope-field-label">
+                                            Descrição da demanda
+                                        </label>
+                                        <textarea id="scopeDetails" class="custom-textarea scope-textarea" rows="4" placeholder="O que é a peça ou projeto? Informe medidas aproximadas, material e aplicação (ex.: suporte em aço 1020, 120x80mm, furos M6 para usinagem CNC ou carcaça técnica para impressão 3D FDM)."></textarea>
+                                    </div>
+
+                                    <div class="scope-field">
+                                        <label for="scopeReferenceLink" class="scope-field-label">
+                                            Referências / Arquivos <span class="scope-field-optional">(opcional)</span>
+                                        </label>
+                                        <input type="text" id="scopeReferenceLink" class="scope-text-input" placeholder="Cole link do Google Drive, WeTransfer ou site de referência">
+
+                                        <label class="scope-toggle-check">
+                                            <input type="checkbox" class="sr-only" id="scopeSendFilesWhatsapp" name="scopeSendFilesWhatsapp">
+                                            <span class="scope-toggle-box" aria-hidden="true">
+                                                <i class="ph ph-check"></i>
+                                            </span>
+                                            <span class="scope-toggle-text">Vou enviar fotos/arquivos diretamente no WhatsApp</span>
+                                        </label>
+                                    </div>
+                                </div>
                             </fieldset>
 
                         </div>
@@ -400,6 +429,17 @@
                                     </p>
                                 </div>
                                 <div id="scopeSheetList" class="scope-sheet-list is-hidden"></div>
+                            </div>
+
+                            <div class="scope-preview-section">
+                                <div class="scope-preview-header">
+                                    <span class="scope-preview-label">
+                                        <i class="ph ph-chat-text" aria-hidden="true"></i>
+                                        Prévia da mensagem
+                                    </span>
+                                    <span class="scope-preview-tag">Texto ao vivo</span>
+                                </div>
+                                <pre id="scopeMessagePreview" class="scope-preview-box" aria-live="polite"></pre>
                             </div>
 
                             <footer class="scope-sheet-footer">

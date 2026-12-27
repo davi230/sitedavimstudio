@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="description" content="Davim Studio — Entrega Digital de Projetos Técnicos.">
+    <title>Davim Studio | Entrega de Projeto</title>
+
+    <!-- Fontes (apenas Inter e Poppins) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/entrega.css">
+
+    <!-- Ícones e Script (não bloqueantes) -->
+    <script src="https://unpkg.com/@phosphor-icons/web@2.1.1" defer></script>
+    <script src="js/entrega.js" defer></script>
+</head>
+<body class="delivery-page">
+
+    <header class="delivery-topbar">
+        <div class="delivery-topbar-inner">
+            <a href="index.html" class="delivery-brand-link" aria-label="Voltar para o site Davim Studio">
+                <img src="img/1por1_v2.png" alt="Logo Davim Studio" class="delivery-logo">
+            </a>
+            <div class="delivery-topbar-meta">
+                <h1 class="delivery-topbar-title">Entrega Digital Segura</h1>
+                <span class="delivery-topbar-sub">Davim Studio &middot; Projetos Técnicos</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="delivery-main">
+        <section class="delivery-card" aria-live="polite">
+
+            <!-- ESTADO 1: CARREGANDO -->
+            <div id="deliveryLoading" class="delivery-state delivery-state--loading" role="status">
+                <div class="delivery-spinner-wrap" aria-hidden="true">
+                    <i class="ph ph-spinner delivery-spinner"></i>
+                </div>
+                <h2 class="delivery-state-title">Consultando sua entrega...</h2>
+                <p class="delivery-state-desc">Aguarde um instante enquanto buscamos as informações do projeto.</p>
+            </div>
+
+            <!-- ESTADO 2: PENDENTE (AGUARDANDO PAGAMENTO) -->
+            <div id="deliveryPending" class="delivery-state is-hidden">
+                <div class="delivery-status-row">
+                    <span class="delivery-status-badge delivery-status-badge--pending">
+                        <i class="ph ph-clock" aria-hidden="true"></i>
+                        <span>Aguardando pagamento</span>
+                    </span>
+                    <span id="pendingClientBadge" class="delivery-client-tag"></span>
+                </div>
+
+                <h2 id="pendingProjectTitle" class="delivery-project-title"></h2>
+
+                <div id="pendingDescWrap" class="delivery-desc-box">
+                    <span class="delivery-box-label">
+                        <i class="ph ph-list-checks" aria-hidden="true"></i>
+                        O que está incluso
+                    </span>
+                    <p id="pendingProjectDesc" class="delivery-desc-text"></p>
+                </div>
+
+                <div class="delivery-amount-box">
+                    <div class="delivery-amount-info">
+                        <span class="delivery-amount-label">Valor do projeto</span>
+                        <span class="delivery-amount-note">Pagamento único &middot; Liberação automática</span>
+                    </div>
+                    <strong id="pendingProjectValue" class="delivery-amount-value"></strong>
+                </div>
+
+                <div class="delivery-actions">
+                    <a id="payNowBtn" class="delivery-cta delivery-cta--pay" target="_blank" rel="noopener noreferrer">
+                        <i class="ph ph-credit-card" aria-hidden="true"></i>
+                        <span>Pagar agora</span>
+                    </a>
+                </div>
+
+                <div class="delivery-polling-bar" role="status">
+                    <span class="delivery-pulse-dot" aria-hidden="true"></span>
+                    <span>Verificando confirmação automaticamente a cada 5 segundos. Não é necessário recarregar a página.</span>
+                </div>
+            </div>
+
+            <!-- ESTADO 3: PAGO (DOWNLOAD LIBERADO) -->
+            <div id="deliveryPaid" class="delivery-state is-hidden">
+                <div class="delivery-paid-seal">
+                    <div class="delivery-seal-icon" aria-hidden="true">
+                        <i class="ph ph-seal-check"></i>
+                    </div>
+                    <div class="delivery-seal-text">
+                        <span class="delivery-status-badge delivery-status-badge--paid">
+                            <i class="ph ph-check-circle" aria-hidden="true"></i>
+                            <span>Pagamento confirmado</span>
+                        </span>
+                        <p id="paidTimestamp" class="delivery-paid-date"></p>
+                    </div>
+                </div>
+
+                <div class="delivery-paid-meta">
+                    <span id="paidClientBadge" class="delivery-client-tag"></span>
+                    <span id="paidProjectValue" class="delivery-paid-value"></span>
+                </div>
+
+                <h2 id="paidProjectTitle" class="delivery-project-title"></h2>
+
+                <div id="paidDescWrap" class="delivery-desc-box">
+                    <span class="delivery-box-label">
+                        <i class="ph ph-folder-open" aria-hidden="true"></i>
+                        Arquivos do projeto
+                    </span>
+                    <p id="paidProjectDesc" class="delivery-desc-text"></p>
+                </div>
+
+                <div class="delivery-actions">
+                    <a id="downloadProjectBtn" class="delivery-cta delivery-cta--download" target="_blank" rel="noopener noreferrer">
+                        <i class="ph ph-download-simple" aria-hidden="true"></i>
+                        <span>Baixar Projeto</span>
+                    </a>
+                </div>
+
+                <p class="delivery-helper-note">
+                    <i class="ph ph-shield-check" aria-hidden="true"></i>
+                    <span>Seu link de download foi liberado com segurança. Guarde esta página caso precise acessar novamente.</span>
+                </p>
+            </div>
+
+            <!-- ESTADO 4: INVÁLIDO / NÃO ENCONTRADO / CANCELADO -->
+            <div id="deliveryError" class="delivery-state delivery-state--error is-hidden">
+                <div class="delivery-error-icon" aria-hidden="true">
+                    <i class="ph ph-warning-circle"></i>
+                </div>
+                <h2 id="deliveryErrorTitle" class="delivery-state-title">Entrega não encontrada</h2>
+                <p id="deliveryErrorDesc" class="delivery-state-desc">
+                    O link informado parece estar inválido ou expirado. Verifique o endereço recebido ou fale diretamente com o estúdio.
+                </p>
+
+                <div class="delivery-actions delivery-actions--row">
+                    <a id="deliveryContactBtn" href="https://wa.me/553597198854?text=Ol%C3%A1%2C%20Davim%20Studio!%20Preciso%20de%20ajuda%20com%20meu%20link%20de%20entrega." class="delivery-cta delivery-cta--whatsapp" target="_blank" rel="noopener noreferrer">
+                        <i class="ph ph-whatsapp-logo" aria-hidden="true"></i>
+                        <span>Falar no WhatsApp</span>
+                    </a>
+                    <a href="index.html" class="delivery-cta delivery-cta--secondary">
+                        <i class="ph ph-arrow-left" aria-hidden="true"></i>
+                        <span>Voltar ao site</span>
+                    </a>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <footer class="delivery-footer">
+        <p>&copy; <span id="currentYear"></span> Davim Studio &middot; Mecânica | Multimídia</p>
+    </footer>
+
+</body>
+</html>

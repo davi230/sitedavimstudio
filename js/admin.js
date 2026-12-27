@@ -10,9 +10,29 @@
         blender_versao: 'Versão do Blender'
     });
 
+    const DELIVERY_BASE_URL = 'https://www.davimstudio.com.br/entrega.html';
+
+    const DELIVERY_STATUS_META = Object.freeze({
+        pendente: { label: 'Pendente', icon: 'ph-clock', badgeClass: 'delivery-badge--pendente' },
+        pago: { label: 'Pago', icon: 'ph-check-circle', badgeClass: 'delivery-badge--pago' },
+        cancelado: { label: 'Cancelado', icon: 'ph-x-circle', badgeClass: 'delivery-badge--cancelado' }
+    });
+
+    const currencyFormatter = new Intl.NumberFormat('pt-BR', {
+        style: 'currency',
+        currency: 'BRL'
+    });
+
+    const dateFormatter = new Intl.DateTimeFormat('pt-BR', {
+        dateStyle: 'short',
+        timeStyle: 'short'
+    });
+
     const state = {
         projects: [],
+        deliveries: [],
         configs: [],
+        lastCreatedDelivery: null,
         editingProjectId: null,
         formImages: [],
         removedSavedImages: [],
@@ -120,6 +140,7 @@
                 emailText.textContent = session.user.email || 'Administrador';
             }
             loadAdminProjects();
+            loadAdminDeliveries();
             loadAdminConfigs();
         }
     }
@@ -965,11 +986,456 @@
     }
 
     /* =========================================
+       5. ENTREGAS PÓS-PAGAMENTO (TABELA: entregas)
+       ========================================= */
+    function formatCurrency(value) {
+        const num = Number(value);
+        return Number.isFinite(num) ? currencyFormatter.format(num) : 'R$ 0,00';
+    }
+
+    function formatDateTime(isoString) {
+        if (!isoString) return '—';
+        const date = new Date(isoString);
+        if (Number.isNaN(date.getTime())) return '—';
+        return dateFormatter.format(date);
+    }
+
+    function buildDeliveryUrl(id) {
+        return `${DELIVERY_BASE_URL}?id=${encodeURIComponent(String(id || ''))}`;
+    }
+
+    function buildDeliveryWhatsAppMessage(delivery) {
+        const cliente = String(delivery.cliente_nome || 'cliente').trim();
+        const projeto = String(delivery.projeto_titulo || 'seu projeto').trim();
+        const valorFormatado = formatCurrency(delivery.valor);
+        const link = delivery.entrega_url || buildDeliveryUrl(delivery.id);
+
+        return [
+            `Olá, ${cliente}! Tudo bem?`,
+            '',
+            `O seu projeto *${projeto}* já está finalizado e pronto para entrega!`,
+            '',
+            `*Valor:* ${valorFormatado}`,
+            `*Link de pagamento e download:* ${link}`,
+            '',
+            'Assim que o pagamento for confirmado, o botão para baixar os arquivos será liberado automaticamente na própria página.',
+            '',
+            'Qualquer dúvida, estou à disposição!',
+            'Davim Studio'
+        ].join('\n');
+    }
+
+    function copyTextFallback(text) {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = text;
+        tempInput.setAttribute('readonly', '');
+        tempInput.className = 'sr-only';
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        const copied = document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        if (!copied) {
+            throw new Error('Fallback copy failed');
+        }
+    }
+
+    async function copyTextToClipboard(text, successMessage) {
+        try {
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    showToast(successMessage);
+                    return;
+                } catch (_clipboardErr) {
+                    // Fallback para ambientes sem permissão direta da Clipboard API
+                }
+            }
+            copyTextFallback(text);
+            showToast(successMessage);
+        } catch (_err) {
+            showToast('Não foi possível copiar automaticamente.', 'error');
+        }
+    }
+
+    function renderAdminDeliveriesState(iconClass, message, isError) {
+        const list = document.getElementById('adminDeliveriesList');
+        if (!list) return;
+
+        list.textContent = '';
+        const box = document.createElement('div');
+        box.className = isError ? 'portfolio-state portfolio-state--error' : 'portfolio-state';
+
+        const icon = document.createElement('i');
+        icon.className = `ph ${iconClass}`;
+        icon.setAttribute('aria-hidden', 'true');
+
+        const p = document.createElement('p');
+        p.textContent = message;
+
+        box.appendChild(icon);
+        box.appendChild(p);
+        list.appendChild(box);
+    }
+
+    function renderAdminDeliveries() {
+        const list = document.getElementById('adminDeliveriesList');
+        if (!list) return;
+
+        if (state.deliveries.length === 0) {
+            renderAdminDeliveriesState(
+                'ph-package',
+                'Nenhuma entrega cadastrada ainda. Use o formulário acima para gerar o primeiro link de entrega.',
+                false
+            );
+            return;
+        }
+
+        list.textContent = '';
+
+        state.deliveries.forEach((delivery) => {
+            const statusKey = String(delivery.status || 'pendente').trim().toLowerCase();
+            const statusMeta = DELIVERY_STATUS_META[statusKey] || DELIVERY_STATUS_META.pendente;
+            const deliveryUrl = buildDeliveryUrl(delivery.id);
+
+            const card = document.createElement('article');
+            card.className = 'delivery-admin-card';
+
+            const top = document.createElement('div');
+            top.className = 'delivery-admin-top';
+
+            const info = document.createElement('div');
+            info.className = 'delivery-admin-info';
+
+            const client = document.createElement('span');
+            client.className = 'delivery-admin-client';
+            const userIcon = document.createElement('i');
+            userIcon.className = 'ph ph-user';
+            userIcon.setAttribute('aria-hidden', 'true');
+            const clientText = document.createElement('span');
+            clientText.textContent = delivery.cliente_nome || 'Cliente não informado';
+            client.appendChild(userIcon);
+            client.appendChild(clientText);
+
+            const title = document.createElement('h4');
+            title.className = 'delivery-admin-title';
+            title.textContent = delivery.projeto_titulo || 'Projeto sem título';
+
+            info.appendChild(client);
+            info.appendChild(title);
+
+            if (delivery.descricao) {
+                const desc = document.createElement('p');
+                desc.className = 'delivery-admin-desc';
+                desc.textContent = delivery.descricao;
+                info.appendChild(desc);
+            }
+
+            const right = document.createElement('div');
+            right.className = 'delivery-admin-right';
+
+            const badge = document.createElement('span');
+            badge.className = `delivery-badge ${statusMeta.badgeClass}`;
+            const badgeIcon = document.createElement('i');
+            badgeIcon.className = `ph ${statusMeta.icon}`;
+            badgeIcon.setAttribute('aria-hidden', 'true');
+            const badgeText = document.createElement('span');
+            badgeText.textContent = statusMeta.label;
+            badge.appendChild(badgeIcon);
+            badge.appendChild(badgeText);
+
+            const valueEl = document.createElement('strong');
+            valueEl.className = 'delivery-admin-value';
+            valueEl.textContent = formatCurrency(delivery.valor);
+
+            right.appendChild(badge);
+            right.appendChild(valueEl);
+
+            top.appendChild(info);
+            top.appendChild(right);
+
+            const footer = document.createElement('div');
+            footer.className = 'delivery-admin-footer';
+
+            const dates = document.createElement('div');
+            dates.className = 'delivery-admin-dates';
+
+            const createdSpan = document.createElement('span');
+            const calIcon = document.createElement('i');
+            calIcon.className = 'ph ph-calendar-blank';
+            calIcon.setAttribute('aria-hidden', 'true');
+            const createdText = document.createElement('span');
+            createdText.textContent = `Criado em ${formatDateTime(delivery.criado_em)}`;
+            createdSpan.appendChild(calIcon);
+            createdSpan.appendChild(createdText);
+            dates.appendChild(createdSpan);
+
+            if (delivery.pago_em) {
+                const paidSpan = document.createElement('span');
+                const checkIcon = document.createElement('i');
+                checkIcon.className = 'ph ph-check-circle';
+                checkIcon.setAttribute('aria-hidden', 'true');
+                const paidText = document.createElement('span');
+                paidText.textContent = `Pago em ${formatDateTime(delivery.pago_em)}`;
+                paidSpan.appendChild(checkIcon);
+                paidSpan.appendChild(paidText);
+                dates.appendChild(paidSpan);
+            }
+
+            const actions = document.createElement('div');
+            actions.className = 'delivery-admin-actions';
+
+            const copyLinkBtn = document.createElement('button');
+            copyLinkBtn.type = 'button';
+            copyLinkBtn.className = 'btn btn-secondary btn-sm';
+            const linkIcon = document.createElement('i');
+            linkIcon.className = 'ph ph-copy';
+            linkIcon.setAttribute('aria-hidden', 'true');
+            const linkLabel = document.createElement('span');
+            linkLabel.textContent = 'Copiar Link';
+            copyLinkBtn.appendChild(linkIcon);
+            copyLinkBtn.appendChild(linkLabel);
+            copyLinkBtn.addEventListener('click', () => {
+                copyTextToClipboard(deliveryUrl, 'Link de entrega copiado!');
+            });
+
+            const copyWhatsappBtn = document.createElement('button');
+            copyWhatsappBtn.type = 'button';
+            copyWhatsappBtn.className = 'btn btn-whatsapp-copy btn-sm';
+            const waIcon = document.createElement('i');
+            waIcon.className = 'ph ph-whatsapp-logo';
+            waIcon.setAttribute('aria-hidden', 'true');
+            const waLabel = document.createElement('span');
+            waLabel.textContent = 'Copiar Mensagem WhatsApp';
+            copyWhatsappBtn.appendChild(waIcon);
+            copyWhatsappBtn.appendChild(waLabel);
+            copyWhatsappBtn.addEventListener('click', () => {
+                copyTextToClipboard(
+                    buildDeliveryWhatsAppMessage(delivery),
+                    'Mensagem de WhatsApp copiada!'
+                );
+            });
+
+            const deleteBtn = document.createElement('button');
+            deleteBtn.type = 'button';
+            deleteBtn.className = 'btn btn-danger btn-sm';
+            const delIcon = document.createElement('i');
+            delIcon.className = 'ph ph-trash';
+            delIcon.setAttribute('aria-hidden', 'true');
+            const delLabel = document.createElement('span');
+            delLabel.textContent = 'Excluir';
+            deleteBtn.appendChild(delIcon);
+            deleteBtn.appendChild(delLabel);
+            deleteBtn.addEventListener('click', () => handleDeleteDelivery(delivery));
+
+            actions.appendChild(copyLinkBtn);
+            actions.appendChild(copyWhatsappBtn);
+            actions.appendChild(deleteBtn);
+
+            footer.appendChild(dates);
+            footer.appendChild(actions);
+
+            card.appendChild(top);
+            card.appendChild(footer);
+            list.appendChild(card);
+        });
+    }
+
+    async function loadAdminDeliveries() {
+        const supabase = getSupabase();
+        if (!supabase) return;
+
+        renderAdminDeliveriesState('ph-spinner', 'Carregando entregas...', false);
+
+        const { data, error } = await supabase
+            .from('entregas')
+            .select('*')
+            .order('criado_em', { ascending: false });
+
+        if (error) {
+            console.error('Erro ao carregar entregas:', error);
+            renderAdminDeliveriesState(
+                'ph-warning-circle',
+                `Erro ao carregar entregas: ${error.message}`,
+                true
+            );
+            return;
+        }
+
+        state.deliveries = Array.isArray(data) ? data : [];
+        renderAdminDeliveries();
+    }
+
+    function showCreatedDeliveryBanner(delivery) {
+        const banner = document.getElementById('deliveryCreatedBanner');
+        const urlEl = document.getElementById('deliveryCreatedUrl');
+        if (!banner || !urlEl) return;
+
+        state.lastCreatedDelivery = delivery;
+        urlEl.textContent = delivery.entrega_url || buildDeliveryUrl(delivery.id);
+        banner.classList.remove('is-hidden');
+    }
+
+    async function handleCreateDelivery(event) {
+        event.preventDefault();
+
+        const supabase = getSupabase();
+        const form = document.getElementById('deliveryForm');
+        const errorBox = document.getElementById('deliveryFormError');
+        const submitBtn = document.getElementById('createDeliveryBtn');
+
+        const clienteNome = (document.getElementById('deliveryClientName')?.value || '').trim();
+        const projetoTitulo = (document.getElementById('deliveryProjectTitle')?.value || '').trim();
+        const valorRaw = (document.getElementById('deliveryValue')?.value || '').trim();
+        const driveUrl = (document.getElementById('deliveryDriveUrl')?.value || '').trim();
+        const descricao = (document.getElementById('deliveryDescription')?.value || '').trim();
+
+        if (errorBox) {
+            errorBox.textContent = '';
+            errorBox.classList.add('is-hidden');
+        }
+
+        const valorNum = Number(valorRaw.replace(',', '.'));
+
+        if (!clienteNome || !projetoTitulo || !driveUrl || !Number.isFinite(valorNum) || valorNum <= 0) {
+            if (errorBox) {
+                errorBox.textContent = 'Preencha corretamente Nome do Cliente, Título do Projeto, Valor (> 0) e Link do Google Drive.';
+                errorBox.classList.remove('is-hidden');
+            }
+            return;
+        }
+
+        if (!supabase) return;
+
+        if (submitBtn) submitBtn.disabled = true;
+
+        try {
+            const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+            const accessToken = sessionData && sessionData.session
+                ? sessionData.session.access_token
+                : '';
+
+            if (sessionError || !accessToken) {
+                throw new Error('Sessão expirada. Faça login novamente para criar entregas.');
+            }
+
+            const response = await fetch('/api/criar-entrega', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    Authorization: `Bearer ${accessToken}`
+                },
+                body: JSON.stringify({
+                    cliente_nome: clienteNome,
+                    projeto_titulo: projetoTitulo,
+                    descricao,
+                    valor: valorNum,
+                    drive_url: driveUrl
+                })
+            });
+
+            const contentType = response.headers.get('content-type') || '';
+            const payload = contentType.includes('application/json')
+                ? await response.json().catch(() => null)
+                : null;
+
+            if (!response.ok || !payload) {
+                const msg = (payload && payload.error)
+                    ? payload.error
+                    : `Falha ao gerar link de entrega (HTTP ${response.status}).`;
+                throw new Error(msg);
+            }
+
+            if (form) form.reset();
+            showCreatedDeliveryBanner(payload);
+            showToast('Entrega criada e link de pagamento gerado com sucesso!');
+            await loadAdminDeliveries();
+        } catch (err) {
+            console.error('Erro ao criar entrega:', err);
+            const message = err && err.message ? err.message : 'Não foi possível criar a entrega.';
+            if (errorBox) {
+                errorBox.textContent = message;
+                errorBox.classList.remove('is-hidden');
+            }
+            showToast(message, 'error');
+        } finally {
+            if (submitBtn) submitBtn.disabled = false;
+        }
+    }
+
+    async function handleDeleteDelivery(delivery) {
+        const supabase = getSupabase();
+        if (!supabase || !delivery || !delivery.id) return;
+
+        const confirmed = window.confirm(
+            `Deseja excluir a entrega "${delivery.projeto_titulo || 'Sem título'}" de ${delivery.cliente_nome || 'cliente'}? Esta ação não pode ser desfeita.`
+        );
+        if (!confirmed) return;
+
+        const { error } = await supabase
+            .from('entregas')
+            .delete()
+            .eq('id', delivery.id);
+
+        if (error) {
+            console.error('Erro ao excluir entrega:', error);
+            showToast(`Erro ao excluir entrega: ${error.message}`, 'error');
+            return;
+        }
+
+        if (state.lastCreatedDelivery && state.lastCreatedDelivery.id === delivery.id) {
+            state.lastCreatedDelivery = null;
+            const banner = document.getElementById('deliveryCreatedBanner');
+            if (banner) banner.classList.add('is-hidden');
+        }
+
+        showToast('Entrega excluída com sucesso.');
+        await loadAdminDeliveries();
+    }
+
+    function initDeliveryEvents() {
+        const form = document.getElementById('deliveryForm');
+        const refreshBtn = document.getElementById('refreshDeliveriesBtn');
+        const copyCreatedLinkBtn = document.getElementById('copyCreatedLinkBtn');
+        const copyCreatedWhatsappBtn = document.getElementById('copyCreatedWhatsappBtn');
+
+        if (form) {
+            form.addEventListener('submit', handleCreateDelivery);
+        }
+
+        if (refreshBtn) {
+            refreshBtn.addEventListener('click', () => {
+                loadAdminDeliveries();
+            });
+        }
+
+        if (copyCreatedLinkBtn) {
+            copyCreatedLinkBtn.addEventListener('click', () => {
+                if (!state.lastCreatedDelivery) return;
+                const url = state.lastCreatedDelivery.entrega_url
+                    || buildDeliveryUrl(state.lastCreatedDelivery.id);
+                copyTextToClipboard(url, 'Link de entrega copiado!');
+            });
+        }
+
+        if (copyCreatedWhatsappBtn) {
+            copyCreatedWhatsappBtn.addEventListener('click', () => {
+                if (!state.lastCreatedDelivery) return;
+                copyTextToClipboard(
+                    buildDeliveryWhatsAppMessage(state.lastCreatedDelivery),
+                    'Mensagem de WhatsApp copiada!'
+                );
+            });
+        }
+    }
+
+    /* =========================================
        INICIALIZAÇÃO
        ========================================= */
     document.addEventListener('DOMContentLoaded', () => {
         initAdminTabs();
         initProjectFormEvents();
+        initDeliveryEvents();
         initConfigForms();
         initAuth();
     });

@@ -1,0 +1,494 @@
+/* =========================================
+   PÁGINA PÚBLICA DE ENTREGA — CMYK + TECH
+   Estende tokens e base de css/style.css
+   ========================================= */
+
+@keyframes deliverySpin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes deliveryPulse {
+    0%,
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.45;
+        transform: scale(0.8);
+    }
+}
+
+.delivery-page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-body);
+    color: var(--text-main);
+}
+
+/* --- TOPO ESCURO (IDENTIDADE SIDEBAR) --- */
+.delivery-topbar {
+    background: var(--bg-sidebar);
+    border-bottom: 1px solid var(--border-sidebar);
+    padding: 18px 24px;
+    box-shadow: var(--shadow-card);
+}
+
+.delivery-topbar-inner {
+    max-width: 760px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.delivery-brand-link {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+}
+
+.delivery-brand-link:focus-visible {
+    outline: 2px solid var(--cmyk-cyan);
+    outline-offset: 4px;
+    border-radius: var(--radius-sm);
+}
+
+.delivery-logo {
+    width: 118px;
+    height: auto;
+    object-fit: contain;
+    display: block;
+}
+
+.delivery-topbar-meta {
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.delivery-topbar-title {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-inverse);
+    letter-spacing: 0.02em;
+}
+
+.delivery-topbar-sub {
+    font-size: 0.78rem;
+    color: var(--text-sidebar-muted);
+}
+
+/* --- CONTEÚDO CENTRAL --- */
+.delivery-main {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 36px 20px;
+}
+
+.delivery-card {
+    width: 100%;
+    max-width: 660px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
+    border-top: 4px solid var(--cmyk-cyan);
+    border-radius: var(--radius-lg);
+    padding: 34px 32px;
+    box-shadow: var(--shadow-card);
+    animation: fadeIn 0.35s ease-out forwards;
+}
+
+.delivery-state {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.delivery-state--loading,
+.delivery-state--error {
+    align-items: center;
+    text-align: center;
+    padding: 18px 8px;
+}
+
+.delivery-spinner-wrap {
+    width: 58px;
+    height: 58px;
+    border-radius: var(--radius-pill);
+    background: var(--cmyk-cyan-soft);
+    color: var(--cmyk-cyan-dark);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+}
+
+.delivery-spinner {
+    display: inline-block;
+    animation: deliverySpin 1s linear infinite;
+}
+
+.delivery-error-icon {
+    width: 62px;
+    height: 62px;
+    border-radius: var(--radius-pill);
+    background: var(--color-danger-bg);
+    color: var(--cmyk-magenta);
+    border: 1px solid var(--color-danger-border);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+}
+
+.delivery-state-title {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--cmyk-key);
+}
+
+.delivery-state-desc {
+    font-size: 0.94rem;
+    color: var(--text-light);
+    max-width: 460px;
+    line-height: 1.6;
+}
+
+/* --- STATUS, CABEÇALHO DO PROJETO E SELO --- */
+.delivery-status-row,
+.delivery-paid-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.delivery-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 13px;
+    border-radius: var(--radius-pill);
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.delivery-status-badge--pending {
+    background: var(--color-warning-bg);
+    color: var(--color-warning-title);
+    border: 1px solid var(--cmyk-yellow);
+}
+
+.delivery-status-badge--paid {
+    background: var(--color-success-soft);
+    color: var(--color-success);
+    border: 1px solid var(--color-success);
+}
+
+.delivery-client-tag {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-light);
+}
+
+.delivery-project-title {
+    font-family: var(--font-display);
+    font-size: 1.55rem;
+    font-weight: 700;
+    color: var(--cmyk-key);
+    line-height: 1.25;
+}
+
+.delivery-desc-box {
+    background: var(--bg-subtle);
+    border: 1.5px solid var(--border-input);
+    border-radius: var(--radius-md);
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.delivery-box-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--cmyk-cyan-dark);
+}
+
+.delivery-desc-text {
+    font-size: 0.94rem;
+    color: var(--text-main);
+    white-space: pre-line;
+    line-height: 1.6;
+}
+
+/* --- VALOR EM DESTAQUE (BLUEPRINT ESCURO) --- */
+.delivery-amount-box {
+    background: var(--bg-sidebar);
+    border: 1px solid var(--blueprint-border);
+    border-radius: var(--radius-md);
+    padding: 20px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.delivery-amount-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.delivery-amount-label {
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--cmyk-cyan);
+}
+
+.delivery-amount-note {
+    font-size: 0.8rem;
+    color: var(--text-sidebar-muted);
+}
+
+.delivery-amount-value {
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--text-inverse);
+    letter-spacing: -0.01em;
+}
+
+/* --- SELO PAGO --- */
+.delivery-paid-seal {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 20px;
+    border-radius: var(--radius-md);
+    background: var(--color-success-soft);
+    border: 1.5px solid var(--color-success);
+}
+
+.delivery-seal-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-pill);
+    background: var(--color-success);
+    color: var(--text-inverse);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    flex-shrink: 0;
+}
+
+.delivery-seal-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.delivery-paid-date {
+    font-size: 0.82rem;
+    color: var(--text-main);
+    font-weight: 600;
+}
+
+.delivery-paid-value {
+    font-family: var(--font-display);
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--cmyk-key);
+}
+
+/* --- BOTÕES DE AÇÃO --- */
+.delivery-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.delivery-actions--row {
+    width: 100%;
+    flex-direction: row;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.delivery-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 15px 24px;
+    border-radius: var(--radius-md);
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: var(--transition);
+    cursor: pointer;
+    border: 1.5px solid transparent;
+}
+
+.delivery-cta i {
+    font-size: 22px;
+}
+
+.delivery-cta--pay {
+    background: var(--cmyk-cyan);
+    color: var(--text-inverse);
+    box-shadow: 0 8px 18px var(--cmyk-cyan-glow);
+}
+
+.delivery-cta--pay:hover,
+.delivery-cta--pay:focus-visible {
+    background: var(--cmyk-cyan-dark);
+    transform: translateY(-2px);
+    outline: none;
+}
+
+.delivery-cta--download {
+    background: var(--color-success);
+    color: var(--text-inverse);
+    box-shadow: 0 8px 18px var(--color-whatsapp-glow);
+}
+
+.delivery-cta--download:hover,
+.delivery-cta--download:focus-visible {
+    background: var(--color-whatsapp-hover);
+    transform: translateY(-2px);
+    outline: none;
+}
+
+.delivery-cta--whatsapp {
+    background: var(--color-whatsapp);
+    color: var(--text-inverse);
+    box-shadow: 0 6px 14px var(--color-whatsapp-glow);
+}
+
+.delivery-cta--whatsapp:hover,
+.delivery-cta--whatsapp:focus-visible {
+    background: var(--color-whatsapp-hover);
+    transform: translateY(-2px);
+    outline: none;
+}
+
+.delivery-cta--secondary {
+    background: var(--bg-subtle);
+    color: var(--cmyk-key);
+    border-color: var(--border-input);
+}
+
+.delivery-cta--secondary:hover,
+.delivery-cta--secondary:focus-visible {
+    border-color: var(--cmyk-cyan);
+    color: var(--cmyk-cyan-dark);
+    outline: none;
+}
+
+/* --- INDICADOR DE VERIFICAÇÃO AUTOMÁTICA --- */
+.delivery-polling-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-light);
+    font-size: 0.82rem;
+    color: var(--text-light);
+    line-height: 1.45;
+}
+
+.delivery-pulse-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: var(--radius-pill);
+    background: var(--cmyk-cyan);
+    flex-shrink: 0;
+    animation: deliveryPulse 1.6s ease-in-out infinite;
+}
+
+.delivery-helper-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 0.84rem;
+    color: var(--text-light);
+    line-height: 1.5;
+}
+
+.delivery-helper-note i {
+    color: var(--color-success);
+    font-size: 18px;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+/* --- RODAPÉ --- */
+.delivery-footer {
+    text-align: center;
+    padding: 20px;
+    font-size: 0.8rem;
+    color: var(--text-light);
+}
+
+/* --- RESPONSIVIDADE --- */
+@media (max-width: 640px) {
+    .delivery-topbar-inner {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .delivery-topbar-meta {
+        text-align: center;
+    }
+
+    .delivery-main {
+        padding: 22px 16px;
+        align-items: flex-start;
+    }
+
+    .delivery-card {
+        padding: 24px 20px;
+    }
+
+    .delivery-project-title {
+        font-size: 1.3rem;
+    }
+
+    .delivery-amount-value {
+        font-size: 1.45rem;
+    }
+
+    .delivery-actions--row .delivery-cta {
+        width: 100%;
+    }
+}

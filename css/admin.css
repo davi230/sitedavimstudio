@@ -621,6 +621,234 @@
     padding-top: 16px;
 }
 
+/* --- ABA ENTREGAS --- */
+.delivery-form-card {
+    background: var(--bg-subtle);
+    border: 1.5px solid var(--border-input);
+    border-radius: var(--radius-md);
+    padding: 22px;
+    margin-bottom: 24px;
+}
+
+.delivery-form-title {
+    font-family: var(--font-display);
+    font-size: 1.04rem;
+    font-weight: 700;
+    color: var(--cmyk-key);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.delivery-created-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    border-radius: var(--radius-md);
+    background: var(--color-success-soft);
+    border: 1.5px solid var(--color-success);
+}
+
+.delivery-created-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.delivery-created-info strong {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-display);
+    font-size: 0.92rem;
+    color: var(--cmyk-key);
+}
+
+.delivery-created-info i {
+    color: var(--color-success);
+    font-size: 18px;
+}
+
+.delivery-created-url {
+    font-size: 0.82rem;
+    color: var(--text-main);
+    word-break: break-all;
+}
+
+.delivery-created-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.deliveries-section-title {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--cmyk-key);
+    margin-bottom: 14px;
+}
+
+.admin-deliveries-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.delivery-admin-card {
+    background: var(--bg-card);
+    border: 1.5px solid var(--border-input);
+    border-radius: var(--radius-md);
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: var(--shadow-control);
+    transition: var(--transition);
+}
+
+.delivery-admin-card:hover {
+    border-color: var(--cmyk-cyan);
+    box-shadow: var(--shadow-card);
+}
+
+.delivery-admin-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.delivery-admin-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    flex: 1;
+}
+
+.delivery-admin-client {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-light);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.delivery-admin-title {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--cmyk-key);
+}
+
+.delivery-admin-desc {
+    font-size: 0.86rem;
+    color: var(--text-light);
+    white-space: pre-line;
+    line-height: 1.45;
+}
+
+.delivery-admin-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.delivery-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 11px;
+    border-radius: var(--radius-pill);
+    font-family: var(--font-display);
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.delivery-badge--pendente {
+    background: var(--color-warning-bg);
+    color: var(--color-warning-title);
+    border: 1px solid var(--cmyk-yellow);
+}
+
+.delivery-badge--pago {
+    background: var(--color-success-soft);
+    color: var(--color-success);
+    border: 1px solid var(--color-success);
+}
+
+.delivery-badge--cancelado {
+    background: var(--bg-body);
+    color: var(--text-light);
+    border: 1px solid var(--border-input);
+}
+
+.delivery-admin-value {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--cmyk-key);
+}
+
+.delivery-admin-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-light);
+}
+
+.delivery-admin-dates {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 0.78rem;
+    color: var(--text-light);
+}
+
+.delivery-admin-dates span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.delivery-admin-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.btn-whatsapp-copy {
+    background: var(--color-whatsapp);
+    color: var(--text-inverse);
+    border-color: var(--color-whatsapp);
+}
+
+.btn-whatsapp-copy:hover:not(:disabled),
+.btn-whatsapp-copy:focus-visible:not(:disabled) {
+    background: var(--color-whatsapp-hover);
+    border-color: var(--color-whatsapp-hover);
+    transform: translateY(-1px);
+    outline: none;
+}
+
 /* --- TOAST DE FEEDBACK --- */
 .admin-toast {
     position: fixed;
@@ -665,9 +893,11 @@
 
     .admin-nav {
         flex-direction: row;
+        flex-wrap: wrap;
     }
 
     .admin-nav-btn {
+        flex: 1 1 130px;
         justify-content: center;
     }
 
@@ -681,5 +911,9 @@
 
     .form-grid {
         grid-template-columns: 1fr;
+    }
+
+    .delivery-admin-right {
+        align-items: flex-start;
     }
 }

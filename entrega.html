@@ -4,8 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
-    <meta name="description" content="Davim Studio — Entrega Digital de Projetos Técnicos.">
-    <title>Davim Studio | Entrega de Projeto</title>
+    <meta name="description" content="Acompanhe o pagamento e faça o download seguro dos arquivos técnicos do seu projeto no Davim Studio.">
+    <title>Entrega Digital de Projeto | Davim Studio</title>
+    <link rel="icon" type="image/png" href="img/1por1_v2.png">
 
     <!-- Fontes (apenas Inter e Poppins) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -69,7 +70,7 @@
                 <div class="delivery-amount-box">
                     <div class="delivery-amount-info">
                         <span class="delivery-amount-label">Valor do projeto</span>
-                        <span class="delivery-amount-note">Pagamento único &middot; Liberação automática</span>
+                        <span class="delivery-amount-note">Pagamento seguro via Asaas &middot; Liberação automática</span>
                     </div>
                     <strong id="pendingProjectValue" class="delivery-amount-value"></strong>
                 </div>
@@ -82,8 +83,14 @@
                 </div>
 
                 <div class="delivery-polling-bar" role="status">
-                    <span class="delivery-pulse-dot" aria-hidden="true"></span>
-                    <span>Verificando confirmação automaticamente a cada 5 segundos. Não é necessário recarregar a página.</span>
+                    <div class="delivery-polling-info">
+                        <span class="delivery-pulse-dot" aria-hidden="true"></span>
+                        <span>Verificando confirmação automaticamente a cada 5 segundos. Não é necessário recarregar a página.</span>
+                    </div>
+                    <button type="button" id="checkStatusNowBtn" class="delivery-inline-btn">
+                        <i class="ph ph-arrows-clockwise" aria-hidden="true"></i>
+                        <span>Verificar agora</span>
+                    </button>
                 </div>
             </div>
 
@@ -124,23 +131,58 @@
                     </a>
                 </div>
 
-                <p class="delivery-helper-note">
-                    <i class="ph ph-shield-check" aria-hidden="true"></i>
-                    <span>Seu link de download foi liberado com segurança. Guarde esta página caso precise acessar novamente.</span>
+                <p class="delivery-retention-note" role="note">
+                    <i class="ph ph-clock-countdown" aria-hidden="true"></i>
+                    <span>Os arquivos ficam disponíveis para download por 30 dias após a confirmação. Recomendamos salvar uma cópia local.</span>
                 </p>
             </div>
 
-            <!-- ESTADO 4: INVÁLIDO / NÃO ENCONTRADO / CANCELADO -->
+            <!-- ESTADO 4: EXPIRADO (PRAZO ENCERRADO) -->
+            <div id="deliveryExpired" class="delivery-state delivery-state--expired is-hidden">
+                <div class="delivery-status-row delivery-status-row--full">
+                    <span class="delivery-status-badge delivery-status-badge--expired">
+                        <i class="ph ph-clock-countdown" aria-hidden="true"></i>
+                        <span>Prazo encerrado</span>
+                    </span>
+                    <span id="expiredClientBadge" class="delivery-client-tag"></span>
+                </div>
+
+                <div class="delivery-expired-icon" aria-hidden="true">
+                    <i class="ph ph-clock-countdown"></i>
+                </div>
+
+                <h2 id="expiredProjectTitle" class="delivery-state-title">Entrega expirada</h2>
+                <p class="delivery-state-desc">
+                    Prazo de download encerrado. Os arquivos ficam disponíveis por 30 dias após a confirmação. Fale pelo WhatsApp caso precise de segunda via.
+                </p>
+
+                <div class="delivery-actions delivery-actions--row">
+                    <a id="expiredWhatsappBtn" href="https://wa.me/553597198854?text=Ol%C3%A1%2C%20Davim%20Studio!%20O%20prazo%20de%20download%20da%20minha%20entrega%20encerrou%20e%20gostaria%20de%20solicitar%20uma%20segunda%20via." class="delivery-cta delivery-cta--whatsapp" target="_blank" rel="noopener noreferrer">
+                        <i class="ph ph-whatsapp-logo" aria-hidden="true"></i>
+                        <span>Falar no WhatsApp</span>
+                    </a>
+                    <a href="index.html" class="delivery-cta delivery-cta--secondary">
+                        <i class="ph ph-arrow-left" aria-hidden="true"></i>
+                        <span>Voltar ao site</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- ESTADO 5: INVÁLIDO / NÃO ENCONTRADO / CANCELADO -->
             <div id="deliveryError" class="delivery-state delivery-state--error is-hidden">
                 <div class="delivery-error-icon" aria-hidden="true">
                     <i class="ph ph-warning-circle"></i>
                 </div>
                 <h2 id="deliveryErrorTitle" class="delivery-state-title">Entrega não encontrada</h2>
                 <p id="deliveryErrorDesc" class="delivery-state-desc">
-                    O link informado parece estar inválido ou expirado. Verifique o endereço recebido ou fale diretamente com o estúdio.
+                    O link informado parece estar inválido ou indisponível. Verifique o endereço recebido ou fale diretamente com o estúdio.
                 </p>
 
                 <div class="delivery-actions delivery-actions--row">
+                    <button type="button" id="deliveryRetryBtn" class="delivery-cta delivery-cta--pay is-hidden">
+                        <i class="ph ph-arrows-clockwise" aria-hidden="true"></i>
+                        <span>Tentar novamente</span>
+                    </button>
                     <a id="deliveryContactBtn" href="https://wa.me/553597198854?text=Ol%C3%A1%2C%20Davim%20Studio!%20Preciso%20de%20ajuda%20com%20meu%20link%20de%20entrega." class="delivery-cta delivery-cta--whatsapp" target="_blank" rel="noopener noreferrer">
                         <i class="ph ph-whatsapp-logo" aria-hidden="true"></i>
                         <span>Falar no WhatsApp</span>

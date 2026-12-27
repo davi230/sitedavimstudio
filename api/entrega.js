@@ -1,6 +1,20 @@
 'use strict';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const RETENTION_DAYS = 30;
+const RETENTION_MS = RETENTION_DAYS * 24 * 60 * 60 * 1000;
+
+function isDeliveryExpired(record) {
+    if (!record) return false;
+    const status = String(record.status || '').trim().toLowerCase();
+    if (status === 'expirado') return true;
+    if (status !== 'pago' || !record.pago_em) return false;
+
+    const paidAtMs = Date.parse(record.pago_em);
+    if (!Number.isFinite(paidAtMs)) return false;
+
+    return (Date.now() - paidAtMs) > RETENTION_MS;
+}
 
 function setHeaders(res) {
     res.setHeader('Access-Control-Allow-Origin', '*');
@@ -70,18 +84,21 @@ module.exports = async function handler(req, res) {
             return res.status(404).json({ error: 'Entrega não encontrada.' });
         }
 
+        const normalizedStatus = String(record.status || '').trim().toLowerCase();
+        const expired = isDeliveryExpired(record);
+
         const publicPayload = {
             id: record.id,
             cliente_nome: record.cliente_nome,
             projeto_titulo: record.projeto_titulo,
             descricao: record.descricao,
             valor: record.valor,
-            status: record.status,
+            status: expired ? 'expirado' : record.status,
             asaas_checkout_url: record.asaas_checkout_url
         };
 
-        // Regra de segurança crítica: nunca expor drive_url enquanto status !== "pago"
-        if (record.status === 'pago') {
+        // Regra de segurança crítica: nunca expor drive_url se expirado ou status !== "pago"
+        if (normalizedStatus === 'pago' && !expired) {
             return res.status(200).json({
                 ...publicPayload,
                 drive_url: record.drive_url,

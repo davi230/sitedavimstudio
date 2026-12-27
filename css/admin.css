@@ -53,7 +53,7 @@
 
 .login-subtitle {
     font-size: 0.88rem;
-    color: var(--text-light);
+    color: var(--text-muted);
 }
 
 .login-back-link {
@@ -64,15 +64,21 @@
     margin-top: 20px;
     width: 100%;
     font-size: 0.85rem;
-    color: var(--text-light);
+    color: var(--text-muted);
     text-decoration: none;
     transition: var(--transition);
+    border-radius: var(--radius-sm);
+    padding: 4px 8px;
 }
 
 .login-back-link:hover,
 .login-back-link:focus-visible {
-    color: var(--cmyk-cyan);
-    outline: none;
+    color: var(--cmyk-cyan-text);
+}
+
+.login-back-link:focus-visible {
+    outline: 2px solid var(--cmyk-cyan);
+    outline-offset: 2px;
 }
 
 /* --- LAYOUT ADMIN AUTENTICADO --- */
@@ -146,13 +152,17 @@
 .admin-nav-btn:focus-visible {
     border-color: var(--cmyk-cyan);
     color: var(--cmyk-cyan);
-    outline: none;
+}
+
+.admin-nav-btn:focus-visible {
+    outline: 2px solid var(--cmyk-cyan);
+    outline-offset: 2px;
 }
 
 .admin-nav-btn.active {
     background: var(--cmyk-cyan);
     border-color: var(--cmyk-cyan);
-    color: var(--text-inverse);
+    color: var(--cmyk-key);
     box-shadow: 0 4px 12px var(--cmyk-cyan-glow);
 }
 
@@ -193,7 +203,11 @@
 .admin-public-link:focus-visible {
     border-color: var(--cmyk-cyan);
     color: var(--cmyk-cyan);
-    outline: none;
+}
+
+.admin-public-link:focus-visible {
+    outline: 2px solid var(--cmyk-cyan);
+    outline-offset: 2px;
 }
 
 .admin-main {
@@ -230,7 +244,7 @@
 
 .admin-panel-subtitle {
     font-size: 0.88rem;
-    color: var(--text-light);
+    color: var(--text-muted);
     margin-top: 2px;
 }
 
@@ -251,6 +265,11 @@
     text-decoration: none;
 }
 
+.btn:focus-visible {
+    outline: 2px solid var(--cmyk-key);
+    outline-offset: 2px;
+}
+
 .btn:disabled {
     opacity: 0.6;
     cursor: not-allowed;
@@ -259,7 +278,7 @@
 
 .btn-primary {
     background: var(--cmyk-cyan);
-    color: var(--text-inverse);
+    color: var(--cmyk-key);
     box-shadow: 0 4px 10px var(--cmyk-cyan-glow);
 }
 
@@ -267,7 +286,6 @@
 .btn-primary:focus-visible:not(:disabled) {
     background: var(--cmyk-cyan-dark);
     transform: translateY(-1px);
-    outline: none;
 }
 
 .btn-secondary {
@@ -279,8 +297,20 @@
 .btn-secondary:hover:not(:disabled),
 .btn-secondary:focus-visible:not(:disabled) {
     border-color: var(--cmyk-cyan);
-    color: var(--cmyk-cyan);
-    outline: none;
+    color: var(--cmyk-cyan-text);
+}
+
+.btn-warning {
+    background: var(--color-warning-bg);
+    color: var(--color-warning-text);
+    border-color: var(--cmyk-yellow);
+}
+
+.btn-warning:hover:not(:disabled),
+.btn-warning:focus-visible:not(:disabled) {
+    background: var(--cmyk-yellow);
+    color: var(--cmyk-key);
+    border-color: var(--cmyk-yellow);
 }
 
 .btn-danger {
@@ -294,7 +324,6 @@
     background: var(--cmyk-magenta);
     color: var(--text-inverse);
     border-color: var(--cmyk-magenta);
-    outline: none;
 }
 
 .btn-logout {
@@ -307,7 +336,11 @@
 .btn-logout:hover:not(:disabled),
 .btn-logout:focus-visible:not(:disabled) {
     background: var(--cmyk-magenta);
-    outline: none;
+}
+
+.btn-logout:focus-visible {
+    outline: 2px solid var(--cmyk-cyan);
+    outline-offset: 2px;
 }
 
 .btn-full {
@@ -355,7 +388,7 @@
 .form-key-tag {
     font-size: 0.74rem;
     font-weight: 600;
-    color: var(--cmyk-cyan-dark);
+    color: var(--cmyk-cyan-text);
     background: var(--cmyk-cyan-soft);
     padding: 2px 8px;
     border-radius: var(--radius-pill);
@@ -363,7 +396,7 @@
 
 .form-help {
     font-size: 0.78rem;
-    color: var(--text-light);
+    color: var(--text-muted);
 }
 
 .form-input,
@@ -378,6 +411,12 @@
     font-size: 0.92rem;
     transition: var(--transition);
     outline: none;
+}
+
+.form-input::placeholder,
+.form-textarea::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
 }
 
 .form-textarea {
@@ -452,7 +491,7 @@
     justify-content: space-between;
     gap: 8px;
     font-size: 0.78rem;
-    color: var(--text-light);
+    color: var(--text-muted);
 }
 
 .admin-project-actions {
@@ -480,12 +519,12 @@
     flex-direction: column;
     align-items: center;
     gap: 8px;
-    color: var(--text-light);
+    color: var(--text-muted);
 }
 
 .upload-zone i {
     font-size: 32px;
-    color: var(--cmyk-cyan);
+    color: var(--cmyk-cyan-text);
 }
 
 .upload-zone:hover,
@@ -497,7 +536,7 @@
 
 .upload-status {
     font-size: 0.82rem;
-    color: var(--cmyk-cyan-dark);
+    color: var(--cmyk-cyan-text);
     font-weight: 600;
 }
 
@@ -562,12 +601,18 @@
 .image-ctrl-btn:hover,
 .image-ctrl-btn:focus-visible {
     background: var(--cmyk-cyan);
-    outline: none;
+    color: var(--cmyk-key);
+}
+
+.image-ctrl-btn:focus-visible {
+    outline: 2px solid var(--text-inverse);
+    outline-offset: 1px;
 }
 
 .image-ctrl-btn--danger:hover,
 .image-ctrl-btn--danger:focus-visible {
     background: var(--cmyk-magenta);
+    color: var(--text-inverse);
 }
 
 /* --- MODAL DE FORMULÁRIO --- */
@@ -670,7 +715,7 @@
 }
 
 .delivery-created-info i {
-    color: var(--color-success);
+    color: var(--color-success-dark);
     font-size: 18px;
 }
 
@@ -687,12 +732,76 @@
     flex-wrap: wrap;
 }
 
+.deliveries-list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
 .deliveries-section-title {
     font-family: var(--font-display);
     font-size: 1.05rem;
     font-weight: 700;
     color: var(--cmyk-key);
-    margin-bottom: 14px;
+}
+
+.deliveries-filter-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-input);
+}
+
+.deliveries-filter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 13px;
+    border-radius: var(--radius-pill);
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.deliveries-filter-btn:hover,
+.deliveries-filter-btn:focus-visible {
+    color: var(--cmyk-key);
+}
+
+.deliveries-filter-btn:focus-visible {
+    outline: 2px solid var(--cmyk-cyan);
+    outline-offset: 1px;
+}
+
+.deliveries-filter-btn.active {
+    background: var(--cmyk-cyan);
+    color: var(--cmyk-key);
+    box-shadow: 0 2px 8px var(--cmyk-cyan-glow);
+}
+
+.deliveries-filter-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-card);
+    color: var(--cmyk-key);
+    font-size: 0.72rem;
+    font-weight: 700;
 }
 
 .admin-deliveries-list {
@@ -711,6 +820,11 @@
     gap: 14px;
     box-shadow: var(--shadow-control);
     transition: var(--transition);
+}
+
+.delivery-admin-card--expired {
+    background: var(--bg-subtle);
+    border-style: dashed;
 }
 
 .delivery-admin-card:hover {
@@ -737,7 +851,7 @@
 .delivery-admin-client {
     font-size: 0.8rem;
     font-weight: 600;
-    color: var(--text-light);
+    color: var(--text-muted);
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -752,7 +866,7 @@
 
 .delivery-admin-desc {
     font-size: 0.86rem;
-    color: var(--text-light);
+    color: var(--text-muted);
     white-space: pre-line;
     line-height: 1.45;
 }
@@ -786,13 +900,19 @@
 
 .delivery-badge--pago {
     background: var(--color-success-soft);
-    color: var(--color-success);
+    color: var(--color-success-text);
     border: 1px solid var(--color-success);
+}
+
+.delivery-badge--expirado {
+    background: var(--bg-body);
+    color: var(--text-muted);
+    border: 1px solid var(--border-input);
 }
 
 .delivery-badge--cancelado {
     background: var(--bg-body);
-    color: var(--text-light);
+    color: var(--text-muted);
     border: 1px solid var(--border-input);
 }
 
@@ -819,7 +939,7 @@
     gap: 14px;
     flex-wrap: wrap;
     font-size: 0.78rem;
-    color: var(--text-light);
+    color: var(--text-muted);
 }
 
 .delivery-admin-dates span {
@@ -846,7 +966,6 @@
     background: var(--color-whatsapp-hover);
     border-color: var(--color-whatsapp-hover);
     transform: translateY(-1px);
-    outline: none;
 }
 
 /* --- TOAST DE FEEDBACK --- */

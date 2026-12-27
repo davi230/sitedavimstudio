@@ -112,10 +112,21 @@ module.exports = async function handler(req, res) {
             return res.status(200).json({ received: true, matched: false });
         }
 
-        if (matchedDelivery.status === 'pago') {
+        const currentStatus = String(matchedDelivery.status || '').trim().toLowerCase();
+
+        if (currentStatus === 'pago') {
             return res.status(200).json({
                 received: true,
                 already_paid: true,
+                id: matchedDelivery.id
+            });
+        }
+
+        if (currentStatus === 'expirado' || currentStatus === 'cancelado') {
+            return res.status(200).json({
+                received: true,
+                ignored: true,
+                reason: `status_${currentStatus}`,
                 id: matchedDelivery.id
             });
         }

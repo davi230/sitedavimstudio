@@ -10,6 +10,8 @@
         whatsappDigits: DEFAULT_WHATSAPP_NUMBER,
         projects: [],
         activeCategory: 'Todas',
+        activeTabId: 'tab-servicos',
+        isScopeSheetVisible: false,
         modalImages: [],
         modalIndex: 0,
         lastFocusedElement: null,
@@ -38,7 +40,7 @@
         if (!gsap || !panel) return;
 
         const targets = panel.querySelectorAll(
-            '.section-title, .section-intro, .subsection-title, .card, .mantra-box, .bio-card, .scope-notice, .scope-step, .scope-sheet, .faq-item'
+            '.section-title, .section-intro, .subsection-title, .card, .mantra-box, .bio-card, .scope-notice, .services-cta-bar, .scope-step, .scope-sheet, .faq-item'
         );
         if (targets.length === 0) return;
 
@@ -197,6 +199,7 @@
             if (!targetPanel || !targetBtn) return;
 
             const wasActive = targetPanel.classList.contains('active');
+            state.activeTabId = tabId;
 
             panels.forEach((panel) => {
                 panel.classList.toggle('active', panel.id === tabId);
@@ -207,6 +210,8 @@
                 btn.classList.toggle('active', isSelected);
                 btn.setAttribute('aria-selected', String(isSelected));
             });
+
+            syncScopeMobileBarVisibility();
 
             if (updateHash && window.history && window.history.replaceState) {
                 window.history.replaceState(null, '', `#${tabId}`);
@@ -220,6 +225,22 @@
         buttons.forEach((btn) => {
             btn.addEventListener('click', () => {
                 activateTab(btn.dataset.tab, true, true);
+            });
+        });
+
+        const tabTriggers = Array.from(document.querySelectorAll('[data-go-tab]'));
+        tabTriggers.forEach((trigger) => {
+            trigger.addEventListener('click', () => {
+                const targetTab = trigger.dataset.goTab;
+                if (!targetTab) return;
+                activateTab(targetTab, true, true);
+                const navWrapper = document.querySelector('.nav-wrapper');
+                if (navWrapper) {
+                    navWrapper.scrollIntoView({
+                        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+                        block: 'start'
+                    });
+                }
             });
         });
 
@@ -472,8 +493,15 @@
         const isEmpty = totalItems === 0;
         const message = buildScopeMessage(scope);
 
+        const countLabel = totalItems === 1 ? '1 item' : `${totalItems} itens`;
+
         if (badgeEl) {
-            badgeEl.textContent = totalItems === 1 ? '1 item' : `${totalItems} itens`;
+            badgeEl.textContent = countLabel;
+        }
+
+        const mobileCountEl = document.getElementById('scopeMobileCount');
+        if (mobileCountEl) {
+            mobileCountEl.textContent = countLabel;
         }
 
         if (clearBtn) {
@@ -654,9 +682,62 @@
         }
     }
 
+    function syncScopeMobileBarVisibility() {
+        const bar = document.getElementById('scopeMobileBar');
+        if (!bar) return;
+
+        const isCompactViewport = Boolean(
+            window.matchMedia && window.matchMedia('(max-width: 1024px)').matches
+        );
+        const shouldShow = (
+            isCompactViewport
+            && state.activeTabId === 'tab-pedir'
+            && !state.isScopeSheetVisible
+        );
+
+        bar.classList.toggle('is-hidden', !shouldShow);
+        document.body.classList.toggle('scope-bar-visible', shouldShow);
+    }
+
+    function initScopeMobileBar() {
+        const sheet = document.getElementById('scopeSheet');
+        const viewBtn = document.getElementById('scopeMobileViewBtn');
+
+        if (viewBtn && sheet) {
+            viewBtn.addEventListener('click', () => {
+                sheet.scrollIntoView({
+                    behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+                    block: 'start'
+                });
+            });
+        }
+
+        if (sheet && typeof window.IntersectionObserver === 'function') {
+            const observer = new IntersectionObserver(
+                (entries) => {
+                    const entry = entries[0];
+                    state.isScopeSheetVisible = Boolean(entry && entry.isIntersecting);
+                    syncScopeMobileBarVisibility();
+                },
+                { threshold: 0.12 }
+            );
+            observer.observe(sheet);
+        }
+
+        if (window.matchMedia) {
+            const mediaQuery = window.matchMedia('(max-width: 1024px)');
+            if (typeof mediaQuery.addEventListener === 'function') {
+                mediaQuery.addEventListener('change', syncScopeMobileBarVisibility);
+            }
+        }
+
+        syncScopeMobileBarVisibility();
+    }
+
     function syncWhatsAppLinks(prebuiltMessage) {
         const floatingBtn = document.getElementById('floatingWhatsappBtn');
         const sendBtn = document.getElementById('sendWhatsappBtn');
+        const mobileSendBtn = document.getElementById('scopeMobileSendBtn');
         const digits = state.whatsappDigits || DEFAULT_WHATSAPP_NUMBER;
 
         if (floatingBtn) {
@@ -665,13 +746,23 @@
             floatingBtn.removeAttribute('aria-disabled');
         }
 
-        if (sendBtn) {
+        if (sendBtn || mobileSendBtn) {
             const message = typeof prebuiltMessage === 'string'
                 ? prebuiltMessage
                 : buildScopeMessage(readScopeState());
-            sendBtn.href = buildWhatsAppUrl(digits, message);
-            sendBtn.classList.remove('is-disabled');
-            sendBtn.removeAttribute('aria-disabled');
+            const scopeUrl = buildWhatsAppUrl(digits, message);
+
+            if (sendBtn) {
+                sendBtn.href = scopeUrl;
+                sendBtn.classList.remove('is-disabled');
+                sendBtn.removeAttribute('aria-disabled');
+            }
+
+            if (mobileSendBtn) {
+                mobileSendBtn.href = scopeUrl;
+                mobileSendBtn.classList.remove('is-disabled');
+                mobileSendBtn.removeAttribute('aria-disabled');
+            }
         }
     }
 
@@ -1016,7 +1107,7 @@
     /* =========================================
        6. PORTFÓLIO DINÂMICO (SUPABASE: projetos)
        ========================================= */
-    function renderPortfolioState(iconClass, message, isError) {
+    function renderPortfolioState(iconClass, message, isError, onRetry) {
         const grid = document.getElementById('portfolioGrid');
         if (!grid) return;
 
@@ -1033,6 +1124,25 @@
 
         box.appendChild(icon);
         box.appendChild(text);
+
+        if (typeof onRetry === 'function') {
+            const retryBtn = document.createElement('button');
+            retryBtn.type = 'button';
+            retryBtn.className = 'portfolio-retry-btn';
+
+            const retryIcon = document.createElement('i');
+            retryIcon.className = 'ph ph-arrows-clockwise';
+            retryIcon.setAttribute('aria-hidden', 'true');
+
+            const retryLabel = document.createElement('span');
+            retryLabel.textContent = 'Tentar novamente';
+
+            retryBtn.appendChild(retryIcon);
+            retryBtn.appendChild(retryLabel);
+            retryBtn.addEventListener('click', onRetry);
+            box.appendChild(retryBtn);
+        }
+
         grid.appendChild(box);
     }
 
@@ -1202,6 +1312,8 @@
             return;
         }
 
+        renderPortfolioState('ph-spinner', 'Carregando projetos do portfólio...', false);
+
         const { data, error } = await supabase
             .from('projetos')
             .select('*')
@@ -1214,7 +1326,8 @@
             renderPortfolioState(
                 'ph-warning-circle',
                 'Não foi possível carregar os projetos no momento. Tente novamente em instantes.',
-                true
+                true,
+                loadProjects
             );
             return;
         }
@@ -1343,6 +1456,7 @@
         initSlider();
         initTabs();
         initScopeBuilder();
+        initScopeMobileBar();
         initModalEvents();
         syncWhatsAppLinks();
         loadConfigurations();

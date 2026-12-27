@@ -15,6 +15,7 @@
     const DELIVERY_STATUS_META = Object.freeze({
         pendente: { label: 'Pendente', icon: 'ph-clock', badgeClass: 'delivery-badge--pendente' },
         pago: { label: 'Pago', icon: 'ph-check-circle', badgeClass: 'delivery-badge--pago' },
+        expirado: { label: 'Expirado', icon: 'ph-clock-countdown', badgeClass: 'delivery-badge--expirado' },
         cancelado: { label: 'Cancelado', icon: 'ph-x-circle', badgeClass: 'delivery-badge--cancelado' }
     });
 
@@ -31,6 +32,7 @@
     const state = {
         projects: [],
         deliveries: [],
+        deliveryFilter: 'ativas',
         configs: [],
         lastCreatedDelivery: null,
         editingProjectId: null,
@@ -40,6 +42,20 @@
         isUploading: false,
         toastTimer: null
     };
+
+    function setButtonBusy(button, isBusy, busyLabel) {
+        if (!button) return;
+        const labelSpan = button.querySelector('span');
+        if (labelSpan && !button.dataset.originalLabel) {
+            button.dataset.originalLabel = labelSpan.textContent;
+        }
+        button.disabled = Boolean(isBusy);
+        if (labelSpan) {
+            labelSpan.textContent = isBusy
+                ? (busyLabel || button.dataset.originalLabel || '')
+                : (button.dataset.originalLabel || labelSpan.textContent);
+        }
+    }
 
     function getSupabase() {
         return window.DavimSupabase && window.DavimSupabase.client
@@ -190,11 +206,11 @@
                     return;
                 }
 
-                if (loginSubmitBtn) loginSubmitBtn.disabled = true;
+                setButtonBusy(loginSubmitBtn, true, 'Entrando...');
 
                 const { error } = await supabase.auth.signInWithPassword({ email, password });
 
-                if (loginSubmitBtn) loginSubmitBtn.disabled = false;
+                setButtonBusy(loginSubmitBtn, false);
 
                 if (error) {
                     if (loginError) {
@@ -211,9 +227,9 @@
 
         if (logoutBtn) {
             logoutBtn.addEventListener('click', async () => {
-                logoutBtn.disabled = true;
+                setButtonBusy(logoutBtn, true, 'Saindo...');
                 const { error } = await supabase.auth.signOut();
-                logoutBtn.disabled = false;
+                setButtonBusy(logoutBtn, false);
 
                 if (error) {
                     showToast('Erro ao encerrar sessão.', 'error');
@@ -650,13 +666,13 @@
             imagens: state.formImages
         };
 
-        if (saveBtn) saveBtn.disabled = true;
+        setButtonBusy(saveBtn, true, 'Salvando...');
 
         const response = state.editingProjectId
             ? await supabase.from('projetos').update(payload).eq('id', state.editingProjectId)
             : await supabase.from('projetos').insert(payload);
 
-        if (saveBtn) saveBtn.disabled = false;
+        setButtonBusy(saveBtn, false);
 
         if (response.error) {
             console.error('Erro ao salvar projeto:', response.error);
@@ -912,7 +928,7 @@
                     configForm.querySelectorAll('[data-config-index]')
                 );
 
-                if (saveBtn) saveBtn.disabled = true;
+                setButtonBusy(saveBtn, true, 'Salvando...');
 
                 let hasError = false;
 
@@ -939,7 +955,7 @@
                     }
                 }
 
-                if (saveBtn) saveBtn.disabled = false;
+                setButtonBusy(saveBtn, false);
 
                 if (!hasError) {
                     showToast('Configurações salvas com sucesso.');
@@ -964,13 +980,13 @@
                     return;
                 }
 
-                if (addConfigBtn) addConfigBtn.disabled = true;
+                setButtonBusy(addConfigBtn, true, 'Criando...');
 
                 const { error } = await supabase
                     .from('configuracoes')
                     .upsert({ chave, valor }, { onConflict: 'chave' });
 
-                if (addConfigBtn) addConfigBtn.disabled = false;
+                setButtonBusy(addConfigBtn, false);
 
                 if (error) {
                     console.error('Erro ao criar configuração:', error);
@@ -1018,7 +1034,7 @@
             `*Valor:* ${valorFormatado}`,
             `*Link de pagamento e download:* ${link}`,
             '',
-            'Assim que o pagamento for confirmado, o botão para baixar os arquivos será liberado automaticamente na própria página.',
+            'Assim que o pagamento for confirmado, o botão para baixar os arquivos será liberado automaticamente na própria página (disponível por 30 dias após a confirmação).',
             '',
             'Qualquer dúvida, estou à disposição!',
             'Davim Studio'
@@ -1057,6 +1073,29 @@
         }
     }
 
+    function getDeliveryStatusKey(delivery) {
+        return String((delivery && delivery.status) || 'pendente').trim().toLowerCase();
+    }
+
+    function updateDeliveryFilterUI() {
+        const activeCount = state.deliveries.filter(
+            (item) => getDeliveryStatusKey(item) !== 'expirado'
+        ).length;
+        const allCount = state.deliveries.length;
+
+        const activeCountEl = document.getElementById('deliveriesActiveCount');
+        const allCountEl = document.getElementById('deliveriesAllCount');
+        if (activeCountEl) activeCountEl.textContent = String(activeCount);
+        if (allCountEl) allCountEl.textContent = String(allCount);
+
+        const filterButtons = document.querySelectorAll('[data-delivery-filter]');
+        filterButtons.forEach((btn) => {
+            const isSelected = btn.dataset.deliveryFilter === state.deliveryFilter;
+            btn.classList.toggle('active', isSelected);
+            btn.setAttribute('aria-pressed', String(isSelected));
+        });
+    }
+
     function renderAdminDeliveriesState(iconClass, message, isError) {
         const list = document.getElementById('adminDeliveriesList');
         if (!list) return;
@@ -1081,6 +1120,8 @@
         const list = document.getElementById('adminDeliveriesList');
         if (!list) return;
 
+        updateDeliveryFilterUI();
+
         if (state.deliveries.length === 0) {
             renderAdminDeliveriesState(
                 'ph-package',
@@ -1090,15 +1131,30 @@
             return;
         }
 
+        const filteredDeliveries = state.deliveryFilter === 'todas'
+            ? state.deliveries
+            : state.deliveries.filter((delivery) => getDeliveryStatusKey(delivery) !== 'expirado');
+
+        if (filteredDeliveries.length === 0) {
+            renderAdminDeliveriesState(
+                'ph-clock-countdown',
+                'Nenhuma entrega ativa no momento. Alterne o filtro para "Todas" para visualizar entregas expiradas.',
+                false
+            );
+            return;
+        }
+
         list.textContent = '';
 
-        state.deliveries.forEach((delivery) => {
-            const statusKey = String(delivery.status || 'pendente').trim().toLowerCase();
+        filteredDeliveries.forEach((delivery) => {
+            const statusKey = getDeliveryStatusKey(delivery);
             const statusMeta = DELIVERY_STATUS_META[statusKey] || DELIVERY_STATUS_META.pendente;
             const deliveryUrl = buildDeliveryUrl(delivery.id);
 
             const card = document.createElement('article');
-            card.className = 'delivery-admin-card';
+            card.className = statusKey === 'expirado'
+                ? 'delivery-admin-card delivery-admin-card--expired'
+                : 'delivery-admin-card';
 
             const top = document.createElement('div');
             top.className = 'delivery-admin-top';
@@ -1197,23 +1253,42 @@
             copyLinkBtn.addEventListener('click', () => {
                 copyTextToClipboard(deliveryUrl, 'Link de entrega copiado!');
             });
+            actions.appendChild(copyLinkBtn);
 
-            const copyWhatsappBtn = document.createElement('button');
-            copyWhatsappBtn.type = 'button';
-            copyWhatsappBtn.className = 'btn btn-whatsapp-copy btn-sm';
-            const waIcon = document.createElement('i');
-            waIcon.className = 'ph ph-whatsapp-logo';
-            waIcon.setAttribute('aria-hidden', 'true');
-            const waLabel = document.createElement('span');
-            waLabel.textContent = 'Copiar Mensagem WhatsApp';
-            copyWhatsappBtn.appendChild(waIcon);
-            copyWhatsappBtn.appendChild(waLabel);
-            copyWhatsappBtn.addEventListener('click', () => {
-                copyTextToClipboard(
-                    buildDeliveryWhatsAppMessage(delivery),
-                    'Mensagem de WhatsApp copiada!'
-                );
-            });
+            if (statusKey !== 'expirado') {
+                const copyWhatsappBtn = document.createElement('button');
+                copyWhatsappBtn.type = 'button';
+                copyWhatsappBtn.className = 'btn btn-whatsapp-copy btn-sm';
+                const waIcon = document.createElement('i');
+                waIcon.className = 'ph ph-whatsapp-logo';
+                waIcon.setAttribute('aria-hidden', 'true');
+                const waLabel = document.createElement('span');
+                waLabel.textContent = 'Copiar Mensagem WhatsApp';
+                copyWhatsappBtn.appendChild(waIcon);
+                copyWhatsappBtn.appendChild(waLabel);
+                copyWhatsappBtn.addEventListener('click', () => {
+                    copyTextToClipboard(
+                        buildDeliveryWhatsAppMessage(delivery),
+                        'Mensagem de WhatsApp copiada!'
+                    );
+                });
+                actions.appendChild(copyWhatsappBtn);
+            }
+
+            if (statusKey === 'pago') {
+                const expireBtn = document.createElement('button');
+                expireBtn.type = 'button';
+                expireBtn.className = 'btn btn-warning btn-sm';
+                const expIcon = document.createElement('i');
+                expIcon.className = 'ph ph-clock-countdown';
+                expIcon.setAttribute('aria-hidden', 'true');
+                const expLabel = document.createElement('span');
+                expLabel.textContent = 'Marcar como expirado';
+                expireBtn.appendChild(expIcon);
+                expireBtn.appendChild(expLabel);
+                expireBtn.addEventListener('click', () => handleExpireDelivery(delivery, expireBtn));
+                actions.appendChild(expireBtn);
+            }
 
             const deleteBtn = document.createElement('button');
             deleteBtn.type = 'button';
@@ -1226,9 +1301,6 @@
             deleteBtn.appendChild(delIcon);
             deleteBtn.appendChild(delLabel);
             deleteBtn.addEventListener('click', () => handleDeleteDelivery(delivery));
-
-            actions.appendChild(copyLinkBtn);
-            actions.appendChild(copyWhatsappBtn);
             actions.appendChild(deleteBtn);
 
             footer.appendChild(dates);
@@ -1242,14 +1314,18 @@
 
     async function loadAdminDeliveries() {
         const supabase = getSupabase();
+        const refreshBtn = document.getElementById('refreshDeliveriesBtn');
         if (!supabase) return;
 
+        setButtonBusy(refreshBtn, true, 'Atualizando...');
         renderAdminDeliveriesState('ph-spinner', 'Carregando entregas...', false);
 
         const { data, error } = await supabase
             .from('entregas')
             .select('*')
             .order('criado_em', { ascending: false });
+
+        setButtonBusy(refreshBtn, false);
 
         if (error) {
             console.error('Erro ao carregar entregas:', error);
@@ -1306,7 +1382,7 @@
 
         if (!supabase) return;
 
-        if (submitBtn) submitBtn.disabled = true;
+        setButtonBusy(submitBtn, true, 'Gerando link...');
 
         try {
             const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
@@ -1359,8 +1435,36 @@
             }
             showToast(message, 'error');
         } finally {
-            if (submitBtn) submitBtn.disabled = false;
+            setButtonBusy(submitBtn, false);
         }
+    }
+
+    async function handleExpireDelivery(delivery, triggerBtn) {
+        const supabase = getSupabase();
+        if (!supabase || !delivery || !delivery.id) return;
+
+        const confirmed = window.confirm(
+            `Marcar a entrega "${delivery.projeto_titulo || 'Sem título'}" de ${delivery.cliente_nome || 'cliente'} como expirada? O botão de download será ocultado para o cliente, mantendo o registro salvo no histórico.`
+        );
+        if (!confirmed) return;
+
+        setButtonBusy(triggerBtn, true, 'Expirando...');
+
+        const { error } = await supabase
+            .from('entregas')
+            .update({ status: 'expirado' })
+            .eq('id', delivery.id);
+
+        setButtonBusy(triggerBtn, false);
+
+        if (error) {
+            console.error('Erro ao marcar entrega como expirada:', error);
+            showToast(`Erro ao marcar como expirada: ${error.message}`, 'error');
+            return;
+        }
+
+        showToast('Entrega marcada como expirada.');
+        await loadAdminDeliveries();
     }
 
     async function handleDeleteDelivery(delivery) {
@@ -1398,6 +1502,7 @@
         const refreshBtn = document.getElementById('refreshDeliveriesBtn');
         const copyCreatedLinkBtn = document.getElementById('copyCreatedLinkBtn');
         const copyCreatedWhatsappBtn = document.getElementById('copyCreatedWhatsappBtn');
+        const filterButtons = Array.from(document.querySelectorAll('[data-delivery-filter]'));
 
         if (form) {
             form.addEventListener('submit', handleCreateDelivery);
@@ -1408,6 +1513,15 @@
                 loadAdminDeliveries();
             });
         }
+
+        filterButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const nextFilter = btn.dataset.deliveryFilter;
+                if (!nextFilter || nextFilter === state.deliveryFilter) return;
+                state.deliveryFilter = nextFilter;
+                renderAdminDeliveries();
+            });
+        });
 
         if (copyCreatedLinkBtn) {
             copyCreatedLinkBtn.addEventListener('click', () => {

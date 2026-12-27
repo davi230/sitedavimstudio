@@ -116,10 +116,16 @@
 }
 
 .delivery-state--loading,
+.delivery-state--expired,
 .delivery-state--error {
     align-items: center;
     text-align: center;
     padding: 18px 8px;
+}
+
+.delivery-status-row--full {
+    width: 100%;
+    text-align: left;
 }
 
 .delivery-spinner-wrap {
@@ -127,7 +133,7 @@
     height: 58px;
     border-radius: var(--radius-pill);
     background: var(--cmyk-cyan-soft);
-    color: var(--cmyk-cyan-dark);
+    color: var(--cmyk-cyan-text);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -137,6 +143,19 @@
 .delivery-spinner {
     display: inline-block;
     animation: deliverySpin 1s linear infinite;
+}
+
+.delivery-expired-icon {
+    width: 62px;
+    height: 62px;
+    border-radius: var(--radius-pill);
+    background: var(--color-warning-bg);
+    color: var(--color-warning-title);
+    border: 1px solid var(--cmyk-yellow);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
 }
 
 .delivery-error-icon {
@@ -161,8 +180,8 @@
 
 .delivery-state-desc {
     font-size: 0.94rem;
-    color: var(--text-light);
-    max-width: 460px;
+    color: var(--text-muted);
+    max-width: 470px;
     line-height: 1.6;
 }
 
@@ -196,14 +215,20 @@
 
 .delivery-status-badge--paid {
     background: var(--color-success-soft);
-    color: var(--color-success);
+    color: var(--color-success-text);
     border: 1px solid var(--color-success);
+}
+
+.delivery-status-badge--expired {
+    background: var(--color-warning-bg);
+    color: var(--color-warning-text);
+    border: 1px solid var(--cmyk-yellow);
 }
 
 .delivery-client-tag {
     font-size: 0.84rem;
     font-weight: 600;
-    color: var(--text-light);
+    color: var(--text-muted);
 }
 
 .delivery-project-title {
@@ -233,7 +258,7 @@
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--cmyk-cyan-dark);
+    color: var(--cmyk-cyan-text);
 }
 
 .delivery-desc-text {
@@ -299,7 +324,7 @@
     width: 48px;
     height: 48px;
     border-radius: var(--radius-pill);
-    background: var(--color-success);
+    background: var(--color-success-dark);
     color: var(--text-inverse);
     display: inline-flex;
     align-items: center;
@@ -361,9 +386,14 @@
     font-size: 22px;
 }
 
+.delivery-cta:focus-visible {
+    outline: 2px solid var(--cmyk-key);
+    outline-offset: 2px;
+}
+
 .delivery-cta--pay {
     background: var(--cmyk-cyan);
-    color: var(--text-inverse);
+    color: var(--cmyk-key);
     box-shadow: 0 8px 18px var(--cmyk-cyan-glow);
 }
 
@@ -371,20 +401,18 @@
 .delivery-cta--pay:focus-visible {
     background: var(--cmyk-cyan-dark);
     transform: translateY(-2px);
-    outline: none;
 }
 
 .delivery-cta--download {
-    background: var(--color-success);
+    background: var(--color-success-dark);
     color: var(--text-inverse);
     box-shadow: 0 8px 18px var(--color-whatsapp-glow);
 }
 
 .delivery-cta--download:hover,
 .delivery-cta--download:focus-visible {
-    background: var(--color-whatsapp-hover);
+    background: var(--color-success-hover);
     transform: translateY(-2px);
-    outline: none;
 }
 
 .delivery-cta--whatsapp {
@@ -397,7 +425,6 @@
 .delivery-cta--whatsapp:focus-visible {
     background: var(--color-whatsapp-hover);
     transform: translateY(-2px);
-    outline: none;
 }
 
 .delivery-cta--secondary {
@@ -409,22 +436,30 @@
 .delivery-cta--secondary:hover,
 .delivery-cta--secondary:focus-visible {
     border-color: var(--cmyk-cyan);
-    color: var(--cmyk-cyan-dark);
-    outline: none;
+    color: var(--cmyk-cyan-text);
 }
 
 /* --- INDICADOR DE VERIFICAÇÃO AUTOMÁTICA --- */
 .delivery-polling-bar {
     display: flex;
     align-items: center;
-    gap: 10px;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
     padding: 12px 14px;
     border-radius: var(--radius-sm);
     background: var(--bg-subtle);
     border: 1px solid var(--border-light);
     font-size: 0.82rem;
-    color: var(--text-light);
+    color: var(--text-muted);
     line-height: 1.45;
+}
+
+.delivery-polling-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1 1 240px;
 }
 
 .delivery-pulse-dot {
@@ -436,17 +471,56 @@
     animation: deliveryPulse 1.6s ease-in-out infinite;
 }
 
-.delivery-helper-note {
+.delivery-inline-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-input);
+    background: var(--bg-card);
+    color: var(--cmyk-key);
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    flex-shrink: 0;
+}
+
+.delivery-inline-btn:hover:not(:disabled),
+.delivery-inline-btn:focus-visible:not(:disabled) {
+    border-color: var(--cmyk-cyan);
+    color: var(--cmyk-cyan-text);
+}
+
+.delivery-inline-btn:focus-visible {
+    outline: 2px solid var(--cmyk-cyan);
+    outline-offset: 2px;
+}
+
+.delivery-inline-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* --- AVISO DE PRAZO DE 30 DIAS --- */
+.delivery-retention-note {
     display: flex;
     align-items: flex-start;
-    gap: 8px;
+    gap: 10px;
+    padding: 12px 15px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-input);
+    border-left: 3px solid var(--cmyk-yellow);
     font-size: 0.84rem;
-    color: var(--text-light);
+    color: var(--text-muted);
     line-height: 1.5;
 }
 
-.delivery-helper-note i {
-    color: var(--color-success);
+.delivery-retention-note i {
+    color: var(--color-warning-title);
     font-size: 18px;
     flex-shrink: 0;
     margin-top: 2px;
@@ -457,7 +531,7 @@
     text-align: center;
     padding: 20px;
     font-size: 0.8rem;
-    color: var(--text-light);
+    color: var(--text-muted);
 }
 
 /* --- RESPONSIVIDADE --- */
@@ -488,7 +562,9 @@
         font-size: 1.45rem;
     }
 
-    .delivery-actions--row .delivery-cta {
+    .delivery-actions--row .delivery-cta,
+    .delivery-inline-btn {
         width: 100%;
+        justify-content: center;
     }
 }

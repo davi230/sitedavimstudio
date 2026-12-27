@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
+    <meta name="description" content="Painel administrativo do Davim Studio para gestão de portfólio, entregas digitais e configurações.">
     <title>Davim Studio | Painel Administrativo</title>
+    <link rel="icon" type="image/png" href="img/1por1_v2.png">
 
     <!-- Fontes (apenas Inter e Poppins) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -198,7 +200,19 @@
                     </div>
                 </div>
 
-                <h3 class="deliveries-section-title">Entregas Cadastradas</h3>
+                <div class="deliveries-list-header">
+                    <h3 class="deliveries-section-title">Entregas Cadastradas</h3>
+                    <div class="deliveries-filter-group" role="group" aria-label="Filtrar entregas por status">
+                        <button type="button" id="filterDeliveriesActiveBtn" class="deliveries-filter-btn active" data-delivery-filter="ativas" aria-pressed="true">
+                            <span>Ativas</span>
+                            <span id="deliveriesActiveCount" class="deliveries-filter-count">0</span>
+                        </button>
+                        <button type="button" id="filterDeliveriesAllBtn" class="deliveries-filter-btn" data-delivery-filter="todas" aria-pressed="false">
+                            <span>Todas</span>
+                            <span id="deliveriesAllCount" class="deliveries-filter-count">0</span>
+                        </button>
+                    </div>
+                </div>
                 <div id="adminDeliveriesList" class="admin-deliveries-list" aria-live="polite"></div>
             </section>
 

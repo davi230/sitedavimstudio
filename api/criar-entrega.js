@@ -152,6 +152,7 @@ module.exports = async function handler(req, res) {
                 name: projetoTitulo,
                 description: descricao || projetoTitulo,
                 value: Number(valor),
+                dueDateLimitDays: 7,
                 notificationEnabled: false
             })
         });

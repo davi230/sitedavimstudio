@@ -148,7 +148,7 @@ module.exports = async function handler(req, res) {
             },
             body: JSON.stringify({
                 chargeType: 'DETACHED',
-                billingType: 'UNDEFINED',
+                billingType: 'PIX',
                 name: projetoTitulo,
                 description: descricao || projetoTitulo,
                 value: Number(valor),

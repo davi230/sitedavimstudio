@@ -27,3 +27,7 @@ node_modules/
 dist/
 build/
 .cache/
+
+# Importação temporária da biblioteca (não versionar)
+biblioteca_por_reas_progressiva.html
+seed_biblioteca.sql

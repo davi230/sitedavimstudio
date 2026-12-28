@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Catálogo da biblioteca física pessoal de estudos e leituras de Davim Studio, organizado em trilha progressiva por áreas do conhecimento.">
+    <title>Biblioteca Pessoal | Davim Studio</title>
+    <link rel="canonical" href="https://www.davimstudio.com.br/biblioteca.html">
+    <link rel="icon" type="image/png" href="img/LogoCMYKmini.png">
+
+    <!-- Fontes (apenas Inter e Poppins) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/biblioteca.css">
+
+    <!-- Ícones e SDK Supabase (não bloqueantes) -->
+    <script src="https://unpkg.com/@phosphor-icons/web@2.1.1" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+    <script src="js/supabase-client.js" defer></script>
+    <script src="js/biblioteca.js" defer></script>
+</head>
+<body class="library-page">
+
+    <header class="library-topbar">
+        <div class="library-topbar-inner">
+            <a href="index.html" class="library-brand-link" aria-label="Voltar para o site Davim Studio">
+                <img src="img/1por1_v2.png" alt="Logo Davim Studio" class="library-logo">
+            </a>
+
+            <a href="index.html" class="library-back-btn">
+                <i class="ph ph-arrow-left" aria-hidden="true"></i>
+                <span>Voltar ao estúdio</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="library-main">
+
+        <!-- CABEÇALHO DA BIBLIOTECA -->
+        <section class="library-hero" aria-labelledby="libraryPageTitle">
+            <div class="library-hero-content">
+                <span class="library-kicker">
+                    <i class="ph ph-books" aria-hidden="true"></i>
+                    <span>Acervo Físico</span>
+                </span>
+                <h1 id="libraryPageTitle" class="library-title">Biblioteca Pessoal</h1>
+                <p class="library-subtitle">
+                    Catálogo do meu acervo físico pessoal de estudos e leituras, organizado em uma trilha progressiva — dos fundamentos de lógica e filosofia às ciências, história, literatura e prática cotidiana.
+                </p>
+            </div>
+
+            <div id="libraryStats" class="library-stats is-hidden" aria-label="Resumo do acervo">
+                <div class="library-stat-item">
+                    <strong id="statTotalBooks" class="library-stat-value">0</strong>
+                    <span class="library-stat-label">Títulos</span>
+                </div>
+                <div class="library-stat-item">
+                    <strong id="statTotalAreas" class="library-stat-value">0</strong>
+                    <span class="library-stat-label">Áreas</span>
+                </div>
+                <div class="library-stat-item">
+                    <strong id="statTotalSubareas" class="library-stat-value">0</strong>
+                    <span class="library-stat-label">Subáreas</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- BARRA DE BUSCA, VISUALIZAÇÃO E FILTROS -->
+        <section class="library-controls" aria-label="Busca e filtros da biblioteca">
+            <div class="library-controls-top">
+                <div class="library-search-wrap">
+                    <label for="librarySearchInput" class="sr-only">Buscar livros por título, autor, área ou subárea</label>
+                    <i class="ph ph-magnifying-glass library-search-icon" aria-hidden="true"></i>
+                    <input
+                        type="search"
+                        id="librarySearchInput"
+                        class="library-search-input"
+                        placeholder="Buscar por título, autor, área ou subárea..."
+                        autocomplete="off"
+                    >
+                    <button
+                        type="button"
+                        id="librarySearchClearBtn"
+                        class="library-search-clear is-hidden"
+                        aria-label="Limpar busca"
+                    >
+                        <i class="ph ph-x" aria-hidden="true"></i>
+                    </button>
+                </div>
+
+                <div class="library-view-controls">
+                    <div class="library-segmented" role="group" aria-label="Modo de visualização">
+                        <button
+                            type="button"
+                            class="library-seg-btn active"
+                            data-view-mode="trilha"
+                            aria-pressed="true"
+                        >
+                            <i class="ph ph-path" aria-hidden="true"></i>
+                            <span>Trilha Progressiva</span>
+                        </button>
+                        <button
+                            type="button"
+                            class="library-seg-btn"
+                            data-view-mode="alfabetica"
+                            aria-pressed="false"
+                        >
+                            <i class="ph ph-sort-ascending" aria-hidden="true"></i>
+                            <span>Ordem Alfabética</span>
+                        </button>
+                    </div>
+
+                    <div id="alphaSortGroup" class="library-alpha-sort is-hidden" role="group" aria-label="Ordenação alfabética">
+                        <button
+                            type="button"
+                            class="library-alpha-btn active"
+                            data-alpha-sort="titulo"
+                            aria-pressed="true"
+                        >
+                            Por Título
+                        </button>
+                        <button
+                            type="button"
+                            class="library-alpha-btn"
+                            data-alpha-sort="autor"
+                            aria-pressed="false"
+                        >
+                            Por Autor
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="library-chips-wrap">
+                <div id="areaFilterChips" class="library-chips" role="group" aria-label="Filtrar por área"></div>
+            </div>
+
+            <div class="library-meta-bar">
+                <div class="library-meta-left">
+                    <p id="libraryCounter" class="library-counter" role="status" aria-live="polite">
+                        Carregando acervo...
+                    </p>
+                    <button type="button" id="resetFiltersInlineBtn" class="library-inline-reset is-hidden">
+                        <i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i>
+                        <span>Limpar filtros</span>
+                    </button>
+                </div>
+
+                <div id="collapseAllWrap" class="library-meta-right is-hidden">
+                    <button type="button" id="toggleAllAreasBtn" class="library-collapse-all-btn" aria-pressed="false">
+                        <i class="ph ph-arrows-in-line-vertical" aria-hidden="true"></i>
+                        <span>Recolher áreas</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- CATÁLOGO -->
+        <section id="libraryCatalog" class="library-catalog" aria-live="polite" aria-label="Catálogo de livros">
+            <div class="library-state">
+                <i class="ph ph-spinner library-spinner" aria-hidden="true"></i>
+                <p>Carregando livros da biblioteca...</p>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="library-footer">
+        <p>&copy; <span id="currentYear"></span> Davim Studio &middot; Mecânica | Multimídia</p>
+    </footer>
+
+</body>
+</html>

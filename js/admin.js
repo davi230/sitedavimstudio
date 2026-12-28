@@ -34,6 +34,13 @@
         deliveries: [],
         deliveryFilter: 'ativas',
         configs: [],
+        libraryAreas: [],
+        libraryBooks: [],
+        librarySearch: '',
+        libraryAreaFilter: 'all',
+        editingBookId: null,
+        editingAreaId: null,
+        isReorderingLibrary: false,
         lastCreatedDelivery: null,
         editingProjectId: null,
         formImages: [],
@@ -42,6 +49,11 @@
         isUploading: false,
         toastTimer: null
     };
+
+    function syncBodyModalLock() {
+        const hasOpenModal = Boolean(document.querySelector('.modal-backdrop:not(.is-hidden)'));
+        document.body.classList.toggle('modal-open', hasOpenModal);
+    }
 
     function setButtonBusy(button, isBusy, busyLabel) {
         if (!button) return;
@@ -157,6 +169,7 @@
             }
             loadAdminProjects();
             loadAdminDeliveries();
+            loadAdminLibrary();
             loadAdminConfigs();
         }
     }
@@ -1544,12 +1557,1279 @@
     }
 
     /* =========================================
+       6. BIBLIOTECA PESSOAL (biblioteca_areas / biblioteca_livros)
+       ========================================= */
+    const LIBRARY_HEX_RE = /^#[0-9a-fA-F]{6}$/;
+    const LIBRARY_PAGE_SIZE = 1000;
+
+    function normalizeSearchText(value) {
+        return String(value || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .trim();
+    }
+
+    function sanitizeAreaColor(hex) {
+        const value = String(hex || '').trim();
+        return LIBRARY_HEX_RE.test(value) ? value.toUpperCase() : '#00B4D8';
+    }
+
+    function formatAreaOrder(ordem, fallbackIndex) {
+        const num = Number.isFinite(Number(ordem)) && Number(ordem) > 0
+            ? Number(ordem)
+            : fallbackIndex + 1;
+        return String(num).padStart(2, '0');
+    }
+
+    function comparePtBr(a, b) {
+        return String(a || '').localeCompare(String(b || ''), 'pt-BR', {
+            sensitivity: 'base',
+            numeric: true
+        });
+    }
+
+    function findAreaById(areaId) {
+        return state.libraryAreas.find((area) => String(area.id) === String(areaId)) || null;
+    }
+
+    function sortBooksByOrder(books) {
+        return [...books].sort((a, b) => {
+            const orderDiff = (Number(a.ordem) || 0) - (Number(b.ordem) || 0);
+            if (orderDiff !== 0) return orderDiff;
+            return comparePtBr(a.titulo, b.titulo);
+        });
+    }
+
+    function groupAreaBooksBySubarea(areaBooks) {
+        const groups = [];
+        const byKey = new Map();
+
+        sortBooksByOrder(areaBooks).forEach((book) => {
+            const label = String(book.subarea || '').trim() || 'Geral';
+            const key = normalizeSearchText(label);
+            let group = byKey.get(key);
+            if (!group) {
+                group = { name: label, key, books: [] };
+                byKey.set(key, group);
+                groups.push(group);
+            }
+            group.books.push(book);
+        });
+
+        return groups;
+    }
+
+    function getSubareasForArea(areaId) {
+        const areaBooks = state.libraryBooks.filter((book) => String(book.area_id) === String(areaId));
+        return groupAreaBooksBySubarea(areaBooks).map((group) => group.name);
+    }
+
+    async function fetchAllLibraryRows(supabase, table, columns, orderColumn) {
+        const rows = [];
+        let from = 0;
+
+        while (true) {
+            const { data, error } = await supabase
+                .from(table)
+                .select(columns)
+                .order(orderColumn, { ascending: true })
+                .range(from, from + LIBRARY_PAGE_SIZE - 1);
+
+            if (error) {
+                throw error;
+            }
+
+            if (!Array.isArray(data) || data.length === 0) {
+                break;
+            }
+
+            rows.push(...data);
+
+            if (data.length < LIBRARY_PAGE_SIZE) {
+                break;
+            }
+
+            from += LIBRARY_PAGE_SIZE;
+        }
+
+        return rows;
+    }
+
+    function renderAdminLibraryState(iconClass, message, isError) {
+        const list = document.getElementById('adminLibraryList');
+        if (!list) return;
+
+        list.textContent = '';
+        const box = document.createElement('div');
+        box.className = isError ? 'portfolio-state portfolio-state--error' : 'portfolio-state';
+
+        const icon = document.createElement('i');
+        icon.className = `ph ${iconClass}`;
+        icon.setAttribute('aria-hidden', 'true');
+
+        const p = document.createElement('p');
+        p.textContent = message;
+
+        box.appendChild(icon);
+        box.appendChild(p);
+        list.appendChild(box);
+    }
+
+    function populateLibraryAreaFilterSelect() {
+        const select = document.getElementById('adminLibraryAreaFilter');
+        if (!select) return;
+
+        const countByArea = new Map();
+        state.libraryBooks.forEach((book) => {
+            const key = String(book.area_id);
+            countByArea.set(key, (countByArea.get(key) || 0) + 1);
+        });
+
+        const prevValue = state.libraryAreaFilter;
+        select.textContent = '';
+
+        const allOption = document.createElement('option');
+        allOption.value = 'all';
+        allOption.textContent = `Todas as áreas (${state.libraryBooks.length})`;
+        select.appendChild(allOption);
+
+        state.libraryAreas.forEach((area, index) => {
+            const key = String(area.id);
+            const opt = document.createElement('option');
+            opt.value = key;
+            opt.textContent = `${formatAreaOrder(area.ordem, index)}. ${area.nome} (${countByArea.get(key) || 0})`;
+            select.appendChild(opt);
+        });
+
+        const hasPrev = prevValue === 'all' || state.libraryAreas.some((a) => String(a.id) === prevValue);
+        state.libraryAreaFilter = hasPrev ? prevValue : 'all';
+        select.value = state.libraryAreaFilter;
+    }
+
+    function populateBookAreaSelect(selectedAreaId) {
+        const select = document.getElementById('bookAreaId');
+        if (!select) return;
+
+        select.textContent = '';
+
+        if (state.libraryAreas.length === 0) {
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = 'Cadastre uma área primeiro';
+            select.appendChild(opt);
+            select.disabled = true;
+            return;
+        }
+
+        select.disabled = false;
+
+        state.libraryAreas.forEach((area, index) => {
+            const opt = document.createElement('option');
+            opt.value = String(area.id);
+            opt.textContent = `${formatAreaOrder(area.ordem, index)}. ${area.nome}`;
+            select.appendChild(opt);
+        });
+
+        const hasSelected = selectedAreaId != null
+            && state.libraryAreas.some((a) => String(a.id) === String(selectedAreaId));
+        select.value = hasSelected ? String(selectedAreaId) : String(state.libraryAreas[0].id);
+    }
+
+    function populateBookSubareaSuggestions(areaId) {
+        const datalist = document.getElementById('bookSubareaSuggestions');
+        if (!datalist) return;
+
+        datalist.textContent = '';
+        const subareas = getSubareasForArea(areaId);
+        subareas.forEach((name) => {
+            const opt = document.createElement('option');
+            opt.value = name;
+            datalist.appendChild(opt);
+        });
+    }
+
+    function updateAdminLibrarySearchClear() {
+        const clearBtn = document.getElementById('adminLibrarySearchClearBtn');
+        if (clearBtn) {
+            clearBtn.classList.toggle('is-hidden', state.librarySearch.trim().length === 0);
+        }
+    }
+
+    function renderAdminLibrary() {
+        const list = document.getElementById('adminLibraryList');
+        const counterEl = document.getElementById('adminLibraryCounter');
+        const resetBtn = document.getElementById('adminLibraryResetBtn');
+        if (!list) return;
+
+        const hasSearch = state.librarySearch.trim().length > 0;
+        const hasAreaFilter = state.libraryAreaFilter !== 'all';
+        const hasFilter = hasSearch || hasAreaFilter;
+
+        if (resetBtn) {
+            resetBtn.classList.toggle('is-hidden', !hasFilter);
+        }
+
+        if (state.libraryAreas.length === 0) {
+            if (counterEl) counterEl.textContent = 'Nenhuma área cadastrada.';
+            renderAdminLibraryState(
+                'ph-books',
+                'Nenhuma área cadastrada ainda. Clique em "Gerenciar Áreas" para criar a primeira área ou execute o script seed_biblioteca.sql no Supabase.',
+                false
+            );
+            return;
+        }
+
+        const queryTokens = normalizeSearchText(state.librarySearch).split(/\s+/).filter(Boolean);
+        const areaMap = new Map();
+        state.libraryAreas.forEach((area) => areaMap.set(String(area.id), area));
+
+        const filteredBooks = state.libraryBooks.filter((book) => {
+            if (hasAreaFilter && String(book.area_id) !== state.libraryAreaFilter) {
+                return false;
+            }
+            if (queryTokens.length === 0) return true;
+
+            const area = areaMap.get(String(book.area_id));
+            const haystack = normalizeSearchText([
+                book.titulo,
+                book.autor,
+                book.subarea,
+                area ? area.nome : ''
+            ].join(' '));
+
+            return queryTokens.every((token) => haystack.includes(token));
+        });
+
+        if (counterEl) {
+            const total = state.libraryBooks.length;
+            const areasCount = state.libraryAreas.length;
+            counterEl.textContent = `Exibindo ${filteredBooks.length} de ${total} ${total === 1 ? 'livro' : 'livros'} em ${areasCount} ${areasCount === 1 ? 'área' : 'áreas'}`;
+        }
+
+        const booksByArea = new Map();
+        filteredBooks.forEach((book) => {
+            const key = String(book.area_id);
+            if (!booksByArea.has(key)) booksByArea.set(key, []);
+            booksByArea.get(key).push(book);
+        });
+
+        const areasToRender = state.libraryAreas.filter((area) => {
+            const key = String(area.id);
+            if (hasAreaFilter) return key === state.libraryAreaFilter;
+            if (hasSearch) return booksByArea.has(key);
+            return true;
+        });
+
+        if (areasToRender.length === 0 || (hasSearch && filteredBooks.length === 0)) {
+            renderAdminLibraryState(
+                'ph-magnifying-glass',
+                'Nenhum livro encontrado para a busca ou filtro selecionado.',
+                false
+            );
+            return;
+        }
+
+        list.textContent = '';
+
+        areasToRender.forEach((area) => {
+            const areaKey = String(area.id);
+            const areaIndex = state.libraryAreas.findIndex((item) => String(item.id) === areaKey);
+            const areaBooks = booksByArea.get(areaKey) || [];
+
+            const card = document.createElement('article');
+            card.className = 'admin-library-area';
+            card.style.setProperty('--area-accent', sanitizeAreaColor(area.cor));
+
+            const header = document.createElement('div');
+            header.className = 'admin-library-area-header';
+
+            const info = document.createElement('div');
+            info.className = 'admin-library-area-info';
+
+            const orderBadge = document.createElement('span');
+            orderBadge.className = 'admin-library-order-badge';
+            orderBadge.textContent = formatAreaOrder(area.ordem, areaIndex);
+
+            const titleGroup = document.createElement('div');
+            const h3 = document.createElement('h3');
+            h3.className = 'admin-library-area-title';
+            h3.textContent = area.nome || 'Área sem nome';
+            titleGroup.appendChild(h3);
+
+            if (area.subtitulo) {
+                const sub = document.createElement('p');
+                sub.className = 'admin-library-area-sub';
+                sub.textContent = area.subtitulo;
+                titleGroup.appendChild(sub);
+            }
+
+            info.appendChild(orderBadge);
+            info.appendChild(titleGroup);
+
+            const headerActions = document.createElement('div');
+            headerActions.className = 'admin-library-area-actions';
+
+            const countPill = document.createElement('span');
+            countPill.className = 'admin-library-count-pill';
+            countPill.textContent = `${areaBooks.length} ${areaBooks.length === 1 ? 'livro' : 'livros'}`;
+
+            const addInAreaBtn = document.createElement('button');
+            addInAreaBtn.type = 'button';
+            addInAreaBtn.className = 'btn btn-secondary btn-sm';
+            const addIcon = document.createElement('i');
+            addIcon.className = 'ph ph-plus';
+            addIcon.setAttribute('aria-hidden', 'true');
+            const addLabel = document.createElement('span');
+            addLabel.textContent = 'Adicionar livro';
+            addInAreaBtn.appendChild(addIcon);
+            addInAreaBtn.appendChild(addLabel);
+            addInAreaBtn.addEventListener('click', () => openBookFormModal(null, area.id));
+
+            const editAreaBtn = document.createElement('button');
+            editAreaBtn.type = 'button';
+            editAreaBtn.className = 'btn btn-secondary btn-icon';
+            editAreaBtn.setAttribute('aria-label', `Editar área ${area.nome}`);
+            editAreaBtn.title = 'Editar área';
+            const editAreaIcon = document.createElement('i');
+            editAreaIcon.className = 'ph ph-sliders-horizontal';
+            editAreaIcon.setAttribute('aria-hidden', 'true');
+            editAreaBtn.appendChild(editAreaIcon);
+            editAreaBtn.addEventListener('click', () => openAreasModal(area));
+
+            headerActions.appendChild(countPill);
+            headerActions.appendChild(addInAreaBtn);
+            headerActions.appendChild(editAreaBtn);
+
+            header.appendChild(info);
+            header.appendChild(headerActions);
+
+            const body = document.createElement('div');
+            body.className = 'admin-library-area-body';
+
+            if (areaBooks.length === 0) {
+                const emptyP = document.createElement('p');
+                emptyP.className = 'admin-library-empty-sub';
+                emptyP.textContent = 'Nenhum livro nesta área ainda.';
+                body.appendChild(emptyP);
+            } else {
+                const subareas = groupAreaBooksBySubarea(areaBooks);
+
+                subareas.forEach((subarea) => {
+                    const subWrap = document.createElement('div');
+                    subWrap.className = 'admin-library-subarea';
+
+                    const subHeader = document.createElement('div');
+                    subHeader.className = 'admin-library-subarea-header';
+
+                    const subTitle = document.createElement('h4');
+                    subTitle.className = 'admin-library-subarea-title';
+                    subTitle.textContent = subarea.name;
+
+                    const subCount = document.createElement('span');
+                    subCount.className = 'admin-library-subarea-count';
+                    subCount.textContent = `${subarea.books.length} ${subarea.books.length === 1 ? 'livro' : 'livros'}`;
+
+                    subHeader.appendChild(subTitle);
+                    subHeader.appendChild(subCount);
+
+                    const ul = document.createElement('ul');
+                    ul.className = 'admin-book-list';
+
+                    subarea.books.forEach((book, idx) => {
+                        const li = document.createElement('li');
+                        li.className = 'admin-book-row';
+
+                        const bookInfo = document.createElement('div');
+                        bookInfo.className = 'admin-book-info';
+
+                        const indexBadge = document.createElement('span');
+                        indexBadge.className = 'admin-book-index';
+                        indexBadge.textContent = `#${idx + 1}`;
+
+                        const textWrap = document.createElement('div');
+                        textWrap.className = 'admin-book-text';
+
+                        const titleEl = document.createElement('span');
+                        titleEl.className = 'admin-book-title';
+                        titleEl.textContent = book.titulo || 'Sem título';
+
+                        const authorEl = document.createElement('span');
+                        authorEl.className = 'admin-book-author';
+                        authorEl.textContent = String(book.autor || '').trim() || 'Sem autor especificado';
+
+                        textWrap.appendChild(titleEl);
+                        textWrap.appendChild(authorEl);
+
+                        bookInfo.appendChild(indexBadge);
+                        bookInfo.appendChild(textWrap);
+
+                        const actions = document.createElement('div');
+                        actions.className = 'admin-book-actions';
+
+                        const canMoveUp = !hasSearch && idx > 0 && !state.isReorderingLibrary;
+                        const canMoveDown = !hasSearch && idx < subarea.books.length - 1 && !state.isReorderingLibrary;
+
+                        const upBtn = document.createElement('button');
+                        upBtn.type = 'button';
+                        upBtn.className = 'btn btn-secondary btn-icon';
+                        upBtn.disabled = !canMoveUp;
+                        upBtn.setAttribute('aria-label', `Subir livro ${book.titulo}`);
+                        upBtn.title = hasSearch ? 'Limpe a busca para reordenar' : 'Subir na subárea';
+                        const upIcon = document.createElement('i');
+                        upIcon.className = 'ph ph-arrow-up';
+                        upIcon.setAttribute('aria-hidden', 'true');
+                        upBtn.appendChild(upIcon);
+                        upBtn.addEventListener('click', () => handleMoveBook(book, -1));
+
+                        const downBtn = document.createElement('button');
+                        downBtn.type = 'button';
+                        downBtn.className = 'btn btn-secondary btn-icon';
+                        downBtn.disabled = !canMoveDown;
+                        downBtn.setAttribute('aria-label', `Descer livro ${book.titulo}`);
+                        downBtn.title = hasSearch ? 'Limpe a busca para reordenar' : 'Descer na subárea';
+                        const downIcon = document.createElement('i');
+                        downIcon.className = 'ph ph-arrow-down';
+                        downIcon.setAttribute('aria-hidden', 'true');
+                        downBtn.appendChild(downIcon);
+                        downBtn.addEventListener('click', () => handleMoveBook(book, 1));
+
+                        const editBtn = document.createElement('button');
+                        editBtn.type = 'button';
+                        editBtn.className = 'btn btn-secondary btn-icon';
+                        editBtn.setAttribute('aria-label', `Editar livro ${book.titulo}`);
+                        editBtn.title = 'Editar / mover livro';
+                        const editIcon = document.createElement('i');
+                        editIcon.className = 'ph ph-pencil-simple';
+                        editIcon.setAttribute('aria-hidden', 'true');
+                        editBtn.appendChild(editIcon);
+                        editBtn.addEventListener('click', () => openBookFormModal(book));
+
+                        const delBtn = document.createElement('button');
+                        delBtn.type = 'button';
+                        delBtn.className = 'btn btn-danger btn-icon';
+                        delBtn.setAttribute('aria-label', `Excluir livro ${book.titulo}`);
+                        delBtn.title = 'Excluir livro';
+                        const delIcon = document.createElement('i');
+                        delIcon.className = 'ph ph-trash';
+                        delIcon.setAttribute('aria-hidden', 'true');
+                        delBtn.appendChild(delIcon);
+                        delBtn.addEventListener('click', () => handleDeleteBook(book, delBtn));
+
+                        actions.appendChild(upBtn);
+                        actions.appendChild(downBtn);
+                        actions.appendChild(editBtn);
+                        actions.appendChild(delBtn);
+
+                        li.appendChild(bookInfo);
+                        li.appendChild(actions);
+                        ul.appendChild(li);
+                    });
+
+                    subWrap.appendChild(subHeader);
+                    subWrap.appendChild(ul);
+                    body.appendChild(subWrap);
+                });
+            }
+
+            card.appendChild(header);
+            card.appendChild(body);
+            list.appendChild(card);
+        });
+    }
+
+    async function loadAdminLibrary() {
+        const supabase = getSupabase();
+        const refreshBtn = document.getElementById('refreshLibraryBtn');
+        if (!supabase) return;
+
+        setButtonBusy(refreshBtn, true, 'Atualizando...');
+        renderAdminLibraryState('ph-spinner', 'Carregando biblioteca...', false);
+
+        try {
+            const [areas, books] = await Promise.all([
+                fetchAllLibraryRows(supabase, 'biblioteca_areas', 'id, ordem, nome, subtitulo, cor', 'ordem'),
+                fetchAllLibraryRows(supabase, 'biblioteca_livros', 'id, area_id, subarea, ordem, autor, titulo', 'ordem')
+            ]);
+
+            state.libraryAreas = areas.sort((a, b) => (Number(a.ordem) || 0) - (Number(b.ordem) || 0));
+            state.libraryBooks = books;
+
+            populateLibraryAreaFilterSelect();
+            renderAdminLibrary();
+
+            const areasModal = document.getElementById('libraryAreasModal');
+            if (areasModal && !areasModal.classList.contains('is-hidden')) {
+                renderAdminAreasList();
+            }
+        } catch (err) {
+            console.error('Erro ao carregar biblioteca:', err);
+            renderAdminLibraryState(
+                'ph-warning-circle',
+                `Erro ao carregar biblioteca: ${err && err.message ? err.message : 'verifique as tabelas no Supabase.'}`,
+                true
+            );
+        } finally {
+            setButtonBusy(refreshBtn, false);
+        }
+    }
+
+    async function normalizeAreaBookOrders(supabase, areaId) {
+        const areaBooks = state.libraryBooks.filter((b) => String(b.area_id) === String(areaId));
+        const groups = groupAreaBooksBySubarea(areaBooks);
+        const updates = [];
+
+        groups.forEach((group, subIdx) => {
+            group.books.forEach((book, bookIdx) => {
+                const targetOrder = (subIdx + 1) * 100 + (bookIdx + 1);
+                if (Number(book.ordem) !== targetOrder) {
+                    updates.push({ id: book.id, ordem: targetOrder });
+                    book.ordem = targetOrder;
+                }
+            });
+        });
+
+        for (const item of updates) {
+            const { error } = await supabase
+                .from('biblioteca_livros')
+                .update({ ordem: item.ordem })
+                .eq('id', item.id);
+            if (error) throw error;
+        }
+    }
+
+    async function computeNextBookOrder(supabase, areaId, subareaName, excludeBookId) {
+        const areaBooks = state.libraryBooks.filter(
+            (b) => String(b.area_id) === String(areaId) && String(b.id) !== String(excludeBookId || '')
+        );
+        const targetSubKey = normalizeSearchText(subareaName);
+
+        const sameSubBooks = areaBooks.filter(
+            (b) => normalizeSearchText(b.subarea) === targetSubKey
+        );
+
+        if (sameSubBooks.length > 0) {
+            const maxInSub = Math.max(...sameSubBooks.map((b) => Number(b.ordem) || 0));
+            const candidate = maxInSub + 1;
+            const hasCollision = areaBooks.some(
+                (b) => normalizeSearchText(b.subarea) !== targetSubKey && Number(b.ordem) === candidate
+            );
+
+            if (!hasCollision) {
+                return candidate;
+            }
+
+            await normalizeAreaBookOrders(supabase, areaId);
+            const refreshedSameSub = state.libraryBooks.filter(
+                (b) => String(b.area_id) === String(areaId)
+                    && String(b.id) !== String(excludeBookId || '')
+                    && normalizeSearchText(b.subarea) === targetSubKey
+            );
+            const refreshedMax = Math.max(...refreshedSameSub.map((b) => Number(b.ordem) || 0));
+            return refreshedMax + 1;
+        }
+
+        if (areaBooks.length === 0) {
+            return 101;
+        }
+
+        const maxInArea = Math.max(...areaBooks.map((b) => Number(b.ordem) || 0));
+        return (Math.floor(maxInArea / 100) + 1) * 100 + 1;
+    }
+
+    function openBookFormModal(book = null, presetAreaId = null) {
+        const modal = document.getElementById('bookFormModal');
+        const titleEl = document.getElementById('bookFormModalTitle');
+        const errorBox = document.getElementById('bookFormError');
+        const areaSelect = document.getElementById('bookAreaId');
+        const subareaInput = document.getElementById('bookSubarea');
+        const tituloInput = document.getElementById('bookTitulo');
+        const autorInput = document.getElementById('bookAutor');
+
+        if (!modal) return;
+
+        if (state.libraryAreas.length === 0) {
+            showToast('Cadastre pelo menos uma área antes de adicionar livros.', 'error');
+            openAreasModal(null);
+            return;
+        }
+
+        state.editingBookId = book ? book.id : null;
+
+        if (titleEl) titleEl.textContent = book ? 'Editar Livro' : 'Novo Livro';
+        if (errorBox) {
+            errorBox.textContent = '';
+            errorBox.classList.add('is-hidden');
+        }
+
+        const initialAreaId = book
+            ? book.area_id
+            : (presetAreaId != null
+                ? presetAreaId
+                : (state.libraryAreaFilter !== 'all' ? state.libraryAreaFilter : state.libraryAreas[0].id));
+
+        populateBookAreaSelect(initialAreaId);
+        populateBookSubareaSuggestions(areaSelect ? areaSelect.value : initialAreaId);
+
+        if (subareaInput) subareaInput.value = book ? (book.subarea || '') : '';
+        if (tituloInput) tituloInput.value = book ? (book.titulo || '') : '';
+        if (autorInput) autorInput.value = book ? (book.autor || '') : '';
+
+        modal.classList.remove('is-hidden');
+        modal.setAttribute('aria-hidden', 'false');
+        syncBodyModalLock();
+
+        if (tituloInput) {
+            (book ? tituloInput : subareaInput || tituloInput).focus();
+        }
+    }
+
+    function closeBookFormModal() {
+        const modal = document.getElementById('bookFormModal');
+        if (!modal || modal.classList.contains('is-hidden')) return;
+
+        state.editingBookId = null;
+        modal.classList.add('is-hidden');
+        modal.setAttribute('aria-hidden', 'true');
+        syncBodyModalLock();
+    }
+
+    async function handleSaveBook(event) {
+        event.preventDefault();
+        const supabase = getSupabase();
+        const errorBox = document.getElementById('bookFormError');
+        const saveBtn = document.getElementById('saveBookBtn');
+
+        const selectedAreaVal = document.getElementById('bookAreaId')?.value || '';
+        const areaObj = findAreaById(selectedAreaVal);
+        const subarea = (document.getElementById('bookSubarea')?.value || '').trim();
+        const titulo = (document.getElementById('bookTitulo')?.value || '').trim();
+        const autor = (document.getElementById('bookAutor')?.value || '').trim();
+
+        if (errorBox) {
+            errorBox.textContent = '';
+            errorBox.classList.add('is-hidden');
+        }
+
+        if (!areaObj || !subarea || !titulo) {
+            if (errorBox) {
+                errorBox.textContent = 'Preencha os campos obrigatórios: Área, Subárea e Título.';
+                errorBox.classList.remove('is-hidden');
+            }
+            return;
+        }
+
+        if (!supabase) return;
+
+        setButtonBusy(saveBtn, true, 'Salvando...');
+
+        try {
+            const existingBook = state.editingBookId
+                ? state.libraryBooks.find((b) => String(b.id) === String(state.editingBookId))
+                : null;
+
+            const movedLocation = !existingBook
+                || String(existingBook.area_id) !== String(areaObj.id)
+                || normalizeSearchText(existingBook.subarea) !== normalizeSearchText(subarea);
+
+            const ordem = movedLocation
+                ? await computeNextBookOrder(supabase, areaObj.id, subarea, state.editingBookId)
+                : Number(existingBook.ordem) || 101;
+
+            const payload = {
+                area_id: areaObj.id,
+                subarea,
+                ordem,
+                autor,
+                titulo
+            };
+
+            const response = state.editingBookId
+                ? await supabase.from('biblioteca_livros').update(payload).eq('id', state.editingBookId)
+                : await supabase.from('biblioteca_livros').insert(payload);
+
+            if (response.error) {
+                throw response.error;
+            }
+
+            const wasEditing = Boolean(state.editingBookId);
+            closeBookFormModal();
+            showToast(wasEditing ? 'Livro atualizado com sucesso.' : 'Livro adicionado à biblioteca.');
+            await loadAdminLibrary();
+        } catch (err) {
+            console.error('Erro ao salvar livro:', err);
+            const message = err && err.message ? err.message : 'Não foi possível salvar o livro.';
+            if (errorBox) {
+                errorBox.textContent = message;
+                errorBox.classList.remove('is-hidden');
+            }
+            showToast(`Erro ao salvar livro: ${message}`, 'error');
+        } finally {
+            setButtonBusy(saveBtn, false);
+        }
+    }
+
+    async function handleDeleteBook(book, triggerBtn) {
+        const supabase = getSupabase();
+        if (!supabase || !book || !book.id) return;
+
+        const confirmed = window.confirm(
+            `Deseja excluir o livro "${book.titulo || 'Sem título'}" da biblioteca? Esta ação não pode ser desfeita.`
+        );
+        if (!confirmed) return;
+
+        if (triggerBtn) triggerBtn.disabled = true;
+
+        const { error } = await supabase
+            .from('biblioteca_livros')
+            .delete()
+            .eq('id', book.id);
+
+        if (triggerBtn) triggerBtn.disabled = false;
+
+        if (error) {
+            console.error('Erro ao excluir livro:', error);
+            showToast(`Erro ao excluir livro: ${error.message}`, 'error');
+            return;
+        }
+
+        showToast('Livro excluído com sucesso.');
+        await loadAdminLibrary();
+    }
+
+    async function handleMoveBook(book, direction) {
+        const supabase = getSupabase();
+        if (!supabase || !book || state.isReorderingLibrary) return;
+
+        const targetSubKey = normalizeSearchText(book.subarea);
+        const siblings = sortBooksByOrder(
+            state.libraryBooks.filter(
+                (item) => String(item.area_id) === String(book.area_id)
+                    && normalizeSearchText(item.subarea) === targetSubKey
+            )
+        );
+
+        const currentIndex = siblings.findIndex((item) => String(item.id) === String(book.id));
+        const targetIndex = currentIndex + direction;
+        if (currentIndex === -1 || targetIndex < 0 || targetIndex >= siblings.length) return;
+
+        const neighbor = siblings[targetIndex];
+        state.isReorderingLibrary = true;
+        renderAdminLibrary();
+
+        try {
+            if (Number(book.ordem) !== Number(neighbor.ordem)) {
+                const { error: err1 } = await supabase
+                    .from('biblioteca_livros')
+                    .update({ ordem: Number(neighbor.ordem) })
+                    .eq('id', book.id);
+                if (err1) throw err1;
+
+                const { error: err2 } = await supabase
+                    .from('biblioteca_livros')
+                    .update({ ordem: Number(book.ordem) })
+                    .eq('id', neighbor.id);
+                if (err2) throw err2;
+            } else {
+                const reordered = [...siblings];
+                const [moved] = reordered.splice(currentIndex, 1);
+                reordered.splice(targetIndex, 0, moved);
+                const baseOrder = Math.max(1, Number(reordered[0].ordem) || 101);
+
+                for (let i = 0; i < reordered.length; i += 1) {
+                    const { error } = await supabase
+                        .from('biblioteca_livros')
+                        .update({ ordem: baseOrder + i })
+                        .eq('id', reordered[i].id);
+                    if (error) throw error;
+                }
+            }
+
+            showToast('Ordem dos livros atualizada.');
+            await loadAdminLibrary();
+        } catch (err) {
+            console.error('Erro ao reordenar livro:', err);
+            showToast(`Erro ao reordenar livro: ${err && err.message ? err.message : 'tente novamente.'}`, 'error');
+        } finally {
+            state.isReorderingLibrary = false;
+            renderAdminLibrary();
+        }
+    }
+
+    function setAreaFormMode(area = null) {
+        const heading = document.getElementById('areaFormHeading');
+        const cancelEditBtn = document.getElementById('cancelAreaEditBtn');
+        const errorBox = document.getElementById('areaFormError');
+        const nomeInput = document.getElementById('areaNome');
+        const subInput = document.getElementById('areaSubtitulo');
+        const corInput = document.getElementById('areaCor');
+        const corHexInput = document.getElementById('areaCorHex');
+        const saveBtn = document.getElementById('saveAreaBtn');
+
+        state.editingAreaId = area ? area.id : null;
+
+        if (errorBox) {
+            errorBox.textContent = '';
+            errorBox.classList.add('is-hidden');
+        }
+
+        const isEditing = Boolean(area);
+        if (heading) heading.textContent = isEditing ? `Editando área: ${area.nome}` : 'Nova Área';
+        if (cancelEditBtn) cancelEditBtn.classList.toggle('is-hidden', !isEditing);
+
+        const safeColor = sanitizeAreaColor(area ? area.cor : '#00B4D8');
+        if (nomeInput) nomeInput.value = area ? (area.nome || '') : '';
+        if (subInput) subInput.value = area ? (area.subtitulo || '') : '';
+        if (corInput) corInput.value = safeColor;
+        if (corHexInput) corHexInput.value = safeColor;
+
+        if (saveBtn) {
+            const labelSpan = saveBtn.querySelector('span');
+            const icon = saveBtn.querySelector('i');
+            const label = isEditing ? 'Salvar Alterações' : 'Adicionar Área';
+            saveBtn.dataset.originalLabel = label;
+            if (labelSpan) labelSpan.textContent = label;
+            if (icon) icon.className = isEditing ? 'ph ph-floppy-disk' : 'ph ph-plus-circle';
+        }
+    }
+
+    function renderAdminAreasList() {
+        const list = document.getElementById('adminAreasList');
+        if (!list) return;
+
+        list.textContent = '';
+
+        if (state.libraryAreas.length === 0) {
+            const empty = document.createElement('p');
+            empty.className = 'admin-library-empty-sub';
+            empty.textContent = 'Nenhuma área cadastrada ainda.';
+            list.appendChild(empty);
+            return;
+        }
+
+        const countByArea = new Map();
+        state.libraryBooks.forEach((book) => {
+            const key = String(book.area_id);
+            countByArea.set(key, (countByArea.get(key) || 0) + 1);
+        });
+
+        state.libraryAreas.forEach((area, index) => {
+            const areaKey = String(area.id);
+            const booksCount = countByArea.get(areaKey) || 0;
+
+            const row = document.createElement('div');
+            row.className = 'admin-area-row';
+            row.style.setProperty('--area-accent', sanitizeAreaColor(area.cor));
+
+            const info = document.createElement('div');
+            info.className = 'admin-area-row-info';
+
+            const orderBadge = document.createElement('span');
+            orderBadge.className = 'admin-library-order-badge';
+            orderBadge.textContent = formatAreaOrder(area.ordem, index);
+
+            const meta = document.createElement('div');
+            meta.className = 'admin-area-row-meta';
+
+            const nameEl = document.createElement('span');
+            nameEl.className = 'admin-area-row-name';
+            nameEl.textContent = area.nome || 'Área sem nome';
+            meta.appendChild(nameEl);
+
+            if (area.subtitulo) {
+                const subEl = document.createElement('span');
+                subEl.className = 'admin-area-row-sub';
+                subEl.textContent = area.subtitulo;
+                meta.appendChild(subEl);
+            }
+
+            info.appendChild(orderBadge);
+            info.appendChild(meta);
+
+            const actions = document.createElement('div');
+            actions.className = 'admin-area-row-actions';
+
+            const countPill = document.createElement('span');
+            countPill.className = 'admin-library-count-pill';
+            countPill.textContent = `${booksCount} ${booksCount === 1 ? 'livro' : 'livros'}`;
+
+            const upBtn = document.createElement('button');
+            upBtn.type = 'button';
+            upBtn.className = 'btn btn-secondary btn-icon';
+            upBtn.disabled = index === 0 || state.isReorderingLibrary;
+            upBtn.setAttribute('aria-label', `Subir área ${area.nome}`);
+            upBtn.title = 'Subir área';
+            const upIcon = document.createElement('i');
+            upIcon.className = 'ph ph-arrow-up';
+            upIcon.setAttribute('aria-hidden', 'true');
+            upBtn.appendChild(upIcon);
+            upBtn.addEventListener('click', () => handleMoveArea(area, -1));
+
+            const downBtn = document.createElement('button');
+            downBtn.type = 'button';
+            downBtn.className = 'btn btn-secondary btn-icon';
+            downBtn.disabled = index === state.libraryAreas.length - 1 || state.isReorderingLibrary;
+            downBtn.setAttribute('aria-label', `Descer área ${area.nome}`);
+            downBtn.title = 'Descer área';
+            const downIcon = document.createElement('i');
+            downIcon.className = 'ph ph-arrow-down';
+            downIcon.setAttribute('aria-hidden', 'true');
+            downBtn.appendChild(downIcon);
+            downBtn.addEventListener('click', () => handleMoveArea(area, 1));
+
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'btn btn-secondary btn-icon';
+            editBtn.setAttribute('aria-label', `Editar área ${area.nome}`);
+            editBtn.title = 'Editar área';
+            const editIcon = document.createElement('i');
+            editIcon.className = 'ph ph-pencil-simple';
+            editIcon.setAttribute('aria-hidden', 'true');
+            editBtn.appendChild(editIcon);
+            editBtn.addEventListener('click', () => {
+                setAreaFormMode(area);
+                const nomeInput = document.getElementById('areaNome');
+                if (nomeInput) nomeInput.focus();
+            });
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'btn btn-danger btn-icon';
+            delBtn.setAttribute('aria-label', `Excluir área ${area.nome}`);
+            delBtn.title = 'Excluir área';
+            const delIcon = document.createElement('i');
+            delIcon.className = 'ph ph-trash';
+            delIcon.setAttribute('aria-hidden', 'true');
+            delBtn.appendChild(delIcon);
+            delBtn.addEventListener('click', () => handleDeleteArea(area, booksCount, delBtn));
+
+            actions.appendChild(countPill);
+            actions.appendChild(upBtn);
+            actions.appendChild(downBtn);
+            actions.appendChild(editBtn);
+            actions.appendChild(delBtn);
+
+            row.appendChild(info);
+            row.appendChild(actions);
+            list.appendChild(row);
+        });
+    }
+
+    function openAreasModal(areaToEdit = null) {
+        const modal = document.getElementById('libraryAreasModal');
+        if (!modal) return;
+
+        setAreaFormMode(areaToEdit);
+        renderAdminAreasList();
+
+        modal.classList.remove('is-hidden');
+        modal.setAttribute('aria-hidden', 'false');
+        syncBodyModalLock();
+
+        const nomeInput = document.getElementById('areaNome');
+        if (nomeInput) nomeInput.focus();
+    }
+
+    function closeAreasModal() {
+        const modal = document.getElementById('libraryAreasModal');
+        if (!modal || modal.classList.contains('is-hidden')) return;
+
+        setAreaFormMode(null);
+        modal.classList.add('is-hidden');
+        modal.setAttribute('aria-hidden', 'true');
+        syncBodyModalLock();
+    }
+
+    async function handleSaveArea(event) {
+        event.preventDefault();
+        const supabase = getSupabase();
+        const errorBox = document.getElementById('areaFormError');
+        const saveBtn = document.getElementById('saveAreaBtn');
+
+        const nome = (document.getElementById('areaNome')?.value || '').trim();
+        const subtitulo = (document.getElementById('areaSubtitulo')?.value || '').trim();
+        const hexRaw = (document.getElementById('areaCorHex')?.value || document.getElementById('areaCor')?.value || '').trim();
+
+        if (errorBox) {
+            errorBox.textContent = '';
+            errorBox.classList.add('is-hidden');
+        }
+
+        if (!nome) {
+            if (errorBox) {
+                errorBox.textContent = 'Informe o nome da área.';
+                errorBox.classList.remove('is-hidden');
+            }
+            return;
+        }
+
+        if (!LIBRARY_HEX_RE.test(hexRaw)) {
+            if (errorBox) {
+                errorBox.textContent = 'Informe uma cor hexadecimal válida (ex.: #00B4D8).';
+                errorBox.classList.remove('is-hidden');
+            }
+            return;
+        }
+
+        if (!supabase) return;
+
+        const isEditing = Boolean(state.editingAreaId);
+        const cor = hexRaw.toUpperCase();
+
+        setButtonBusy(saveBtn, true, 'Salvando...');
+
+        try {
+            let response;
+            if (isEditing) {
+                response = await supabase
+                    .from('biblioteca_areas')
+                    .update({ nome, subtitulo, cor })
+                    .eq('id', state.editingAreaId);
+            } else {
+                const maxOrder = state.libraryAreas.reduce(
+                    (max, item) => Math.max(max, Number(item.ordem) || 0),
+                    0
+                );
+                response = await supabase
+                    .from('biblioteca_areas')
+                    .insert({ ordem: maxOrder + 1, nome, subtitulo, cor });
+            }
+
+            if (response.error) {
+                throw response.error;
+            }
+
+            setAreaFormMode(null);
+            showToast(isEditing ? 'Área atualizada com sucesso.' : 'Área criada com sucesso.');
+            await loadAdminLibrary();
+        } catch (err) {
+            console.error('Erro ao salvar área:', err);
+            const message = err && err.message ? err.message : 'Não foi possível salvar a área.';
+            if (errorBox) {
+                errorBox.textContent = message;
+                errorBox.classList.remove('is-hidden');
+            }
+            showToast(`Erro ao salvar área: ${message}`, 'error');
+        } finally {
+            setButtonBusy(saveBtn, false);
+        }
+    }
+
+    async function handleMoveArea(area, direction) {
+        const supabase = getSupabase();
+        if (!supabase || !area || state.isReorderingLibrary) return;
+
+        const currentIndex = state.libraryAreas.findIndex((item) => String(item.id) === String(area.id));
+        const targetIndex = currentIndex + direction;
+        if (currentIndex === -1 || targetIndex < 0 || targetIndex >= state.libraryAreas.length) return;
+
+        const neighbor = state.libraryAreas[targetIndex];
+        state.isReorderingLibrary = true;
+        renderAdminAreasList();
+
+        try {
+            if (Number(area.ordem) !== Number(neighbor.ordem)) {
+                const { error: err1 } = await supabase
+                    .from('biblioteca_areas')
+                    .update({ ordem: Number(neighbor.ordem) })
+                    .eq('id', area.id);
+                if (err1) throw err1;
+
+                const { error: err2 } = await supabase
+                    .from('biblioteca_areas')
+                    .update({ ordem: Number(area.ordem) })
+                    .eq('id', neighbor.id);
+                if (err2) throw err2;
+            } else {
+                const reordered = [...state.libraryAreas];
+                const [moved] = reordered.splice(currentIndex, 1);
+                reordered.splice(targetIndex, 0, moved);
+
+                for (let i = 0; i < reordered.length; i += 1) {
+                    const { error } = await supabase
+                        .from('biblioteca_areas')
+                        .update({ ordem: i + 1 })
+                        .eq('id', reordered[i].id);
+                    if (error) throw error;
+                }
+            }
+
+            showToast('Ordem das áreas atualizada.');
+            await loadAdminLibrary();
+        } catch (err) {
+            console.error('Erro ao reordenar área:', err);
+            showToast(`Erro ao reordenar área: ${err && err.message ? err.message : 'tente novamente.'}`, 'error');
+        } finally {
+            state.isReorderingLibrary = false;
+            renderAdminAreasList();
+        }
+    }
+
+    async function handleDeleteArea(area, booksCount, triggerBtn) {
+        const supabase = getSupabase();
+        if (!supabase || !area || !area.id) return;
+
+        const confirmMessage = booksCount > 0
+            ? `Atenção: a área "${area.nome}" possui ${booksCount} ${booksCount === 1 ? 'livro vinculado' : 'livros vinculados'}. Dependendo da configuração do banco, os livros dessa área podem ser removidos em cascata ou bloquear a exclusão. Deseja realmente excluir esta área?`
+            : `Deseja excluir a área "${area.nome}"? Esta ação não pode ser desfeita.`;
+
+        if (!window.confirm(confirmMessage)) return;
+
+        if (triggerBtn) triggerBtn.disabled = true;
+
+        const { error } = await supabase
+            .from('biblioteca_areas')
+            .delete()
+            .eq('id', area.id);
+
+        if (triggerBtn) triggerBtn.disabled = false;
+
+        if (error) {
+            console.error('Erro ao excluir área:', error);
+            const friendly = error.code === '23503'
+                ? 'Não foi possível excluir a área pois ainda existem livros vinculados a ela. Mova ou exclua os livros primeiro.'
+                : `Erro ao excluir área: ${error.message}`;
+            showToast(friendly, 'error');
+            return;
+        }
+
+        if (String(state.editingAreaId || '') === String(area.id)) {
+            setAreaFormMode(null);
+        }
+
+        showToast('Área excluída com sucesso.');
+        await loadAdminLibrary();
+    }
+
+    function initLibraryEvents() {
+        const refreshBtn = document.getElementById('refreshLibraryBtn');
+        const newBookBtn = document.getElementById('newBookBtn');
+        const manageAreasBtn = document.getElementById('manageAreasBtn');
+        const searchInput = document.getElementById('adminLibrarySearch');
+        const clearSearchBtn = document.getElementById('adminLibrarySearchClearBtn');
+        const areaFilterSelect = document.getElementById('adminLibraryAreaFilter');
+        const resetBtn = document.getElementById('adminLibraryResetBtn');
+
+        const bookModal = document.getElementById('bookFormModal');
+        const closeBookBtn = document.getElementById('closeBookModalBtn');
+        const cancelBookBtn = document.getElementById('cancelBookModalBtn');
+        const bookForm = document.getElementById('bookForm');
+        const bookAreaSelect = document.getElementById('bookAreaId');
+
+        const areasModal = document.getElementById('libraryAreasModal');
+        const closeAreasBtn = document.getElementById('closeAreasModalBtn');
+        const areaForm = document.getElementById('areaForm');
+        const cancelAreaEditBtn = document.getElementById('cancelAreaEditBtn');
+        const areaCorInput = document.getElementById('areaCor');
+        const areaCorHexInput = document.getElementById('areaCorHex');
+
+        if (refreshBtn) {
+            refreshBtn.addEventListener('click', () => loadAdminLibrary());
+        }
+
+        if (newBookBtn) {
+            newBookBtn.addEventListener('click', () => openBookFormModal(null));
+        }
+
+        if (manageAreasBtn) {
+            manageAreasBtn.addEventListener('click', () => openAreasModal(null));
+        }
+
+        if (searchInput) {
+            searchInput.addEventListener('input', (event) => {
+                state.librarySearch = event.target.value || '';
+                updateAdminLibrarySearchClear();
+                renderAdminLibrary();
+            });
+        }
+
+        if (clearSearchBtn) {
+            clearSearchBtn.addEventListener('click', () => {
+                state.librarySearch = '';
+                if (searchInput) {
+                    searchInput.value = '';
+                    searchInput.focus();
+                }
+                updateAdminLibrarySearchClear();
+                renderAdminLibrary();
+            });
+        }
+
+        if (areaFilterSelect) {
+            areaFilterSelect.addEventListener('change', (event) => {
+                state.libraryAreaFilter = event.target.value || 'all';
+                renderAdminLibrary();
+            });
+        }
+
+        if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+                state.librarySearch = '';
+                state.libraryAreaFilter = 'all';
+                if (searchInput) searchInput.value = '';
+                if (areaFilterSelect) areaFilterSelect.value = 'all';
+                updateAdminLibrarySearchClear();
+                renderAdminLibrary();
+            });
+        }
+
+        if (bookAreaSelect) {
+            bookAreaSelect.addEventListener('change', (event) => {
+                populateBookSubareaSuggestions(event.target.value);
+            });
+        }
+
+        if (closeBookBtn) closeBookBtn.addEventListener('click', closeBookFormModal);
+        if (cancelBookBtn) cancelBookBtn.addEventListener('click', closeBookFormModal);
+        if (bookModal) {
+            bookModal.addEventListener('click', (event) => {
+                if (event.target === bookModal) closeBookFormModal();
+            });
+        }
+        if (bookForm) bookForm.addEventListener('submit', handleSaveBook);
+
+        if (closeAreasBtn) closeAreasBtn.addEventListener('click', closeAreasModal);
+        if (areasModal) {
+            areasModal.addEventListener('click', (event) => {
+                if (event.target === areasModal) closeAreasModal();
+            });
+        }
+        if (areaForm) areaForm.addEventListener('submit', handleSaveArea);
+        if (cancelAreaEditBtn) {
+            cancelAreaEditBtn.addEventListener('click', () => setAreaFormMode(null));
+        }
+
+        if (areaCorInput && areaCorHexInput) {
+            areaCorInput.addEventListener('input', () => {
+                areaCorHexInput.value = areaCorInput.value.toUpperCase();
+            });
+
+            areaCorHexInput.addEventListener('input', () => {
+                const candidate = areaCorHexInput.value.trim();
+                if (LIBRARY_HEX_RE.test(candidate)) {
+                    areaCorInput.value = candidate;
+                }
+            });
+        }
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape') return;
+            if (bookModal && !bookModal.classList.contains('is-hidden')) {
+                closeBookFormModal();
+            } else if (areasModal && !areasModal.classList.contains('is-hidden')) {
+                closeAreasModal();
+            }
+        });
+    }
+
+    /* =========================================
        INICIALIZAÇÃO
        ========================================= */
     document.addEventListener('DOMContentLoaded', () => {
         initAdminTabs();
         initProjectFormEvents();
         initDeliveryEvents();
+        initLibraryEvents();
         initConfigForms();
         initAuth();
     });

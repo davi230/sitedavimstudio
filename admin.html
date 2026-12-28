@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex, nofollow">
     <meta name="description" content="Painel administrativo do Davim Studio para gestão de portfólio, entregas digitais e configurações.">
     <title>Davim Studio | Painel Administrativo</title>
-    <link rel="icon" type="image/png" href="img/1por1_v2.png">
+    <link rel="icon" type="image/png" href="img/LogoCMYKmini.png">
 
     <!-- Fontes (apenas Inter e Poppins) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -83,6 +83,10 @@
                 <button type="button" id="adminNavEntregas" class="admin-nav-btn" role="tab" aria-selected="false" aria-controls="admin-tab-entregas" data-admin-tab="admin-tab-entregas">
                     <i class="ph ph-package" aria-hidden="true"></i>
                     <span>Entregas</span>
+                </button>
+                <button type="button" id="adminNavBiblioteca" class="admin-nav-btn" role="tab" aria-selected="false" aria-controls="admin-tab-biblioteca" data-admin-tab="admin-tab-biblioteca">
+                    <i class="ph ph-books" aria-hidden="true"></i>
+                    <span>Biblioteca</span>
                 </button>
                 <button type="button" id="adminNavConfig" class="admin-nav-btn" role="tab" aria-selected="false" aria-controls="admin-tab-configuracoes" data-admin-tab="admin-tab-configuracoes">
                     <i class="ph ph-sliders" aria-hidden="true"></i>
@@ -168,7 +172,7 @@
 
                         <div class="form-field form-field--full">
                             <label for="deliveryDescription" class="form-label">Descrição do que está incluso</label>
-                            <textarea id="deliveryDescription" class="form-textarea" placeholder="Ex.: Arquivos STEP, STL otimizado para impressão 3D técnica e folha de desenho 2D (ABNT) em PDF."></textarea>
+                            <textarea id="deliveryDescription" class="form-textarea" placeholder="Ex.: Arquivos STEP, STL otimizado para impressão 3D e folha de desenho 2D (ABNT) em PDF."></textarea>
                         </div>
                     </div>
 
@@ -214,6 +218,70 @@
                     </div>
                 </div>
                 <div id="adminDeliveriesList" class="admin-deliveries-list" aria-live="polite"></div>
+            </section>
+
+            <!-- ABA BIBLIOTECA -->
+            <section id="admin-tab-biblioteca" class="admin-panel is-hidden" role="tabpanel" aria-labelledby="adminNavBiblioteca">
+                <header class="admin-panel-header">
+                    <div>
+                        <h2 class="admin-panel-title">Biblioteca Pessoal</h2>
+                        <p class="admin-panel-subtitle">Adicione, edite, organize e reordene livros, subáreas e áreas do acervo público.</p>
+                    </div>
+                    <div class="admin-header-actions">
+                        <a href="biblioteca.html" class="btn btn-secondary btn-sm" target="_blank" rel="noopener noreferrer">
+                            <i class="ph ph-arrow-square-out" aria-hidden="true"></i>
+                            <span>Ver página pública</span>
+                        </a>
+                        <button type="button" id="refreshLibraryBtn" class="btn btn-secondary btn-sm">
+                            <i class="ph ph-arrows-clockwise" aria-hidden="true"></i>
+                            <span>Atualizar</span>
+                        </button>
+                        <button type="button" id="manageAreasBtn" class="btn btn-secondary btn-sm">
+                            <i class="ph ph-folders" aria-hidden="true"></i>
+                            <span>Gerenciar Áreas</span>
+                        </button>
+                        <button type="button" id="newBookBtn" class="btn btn-primary btn-sm">
+                            <i class="ph ph-plus-circle" aria-hidden="true"></i>
+                            <span>Novo Livro</span>
+                        </button>
+                    </div>
+                </header>
+
+                <div class="admin-library-toolbar">
+                    <div class="admin-library-search-wrap">
+                        <label for="adminLibrarySearch" class="sr-only">Buscar livros por título, autor, área ou subárea</label>
+                        <i class="ph ph-magnifying-glass admin-library-search-icon" aria-hidden="true"></i>
+                        <input
+                            type="search"
+                            id="adminLibrarySearch"
+                            class="form-input admin-library-search-input"
+                            placeholder="Buscar por título, autor ou subárea..."
+                            autocomplete="off"
+                        >
+                        <button type="button" id="adminLibrarySearchClearBtn" class="admin-library-search-clear is-hidden" aria-label="Limpar busca">
+                            <i class="ph ph-x" aria-hidden="true"></i>
+                        </button>
+                    </div>
+
+                    <div class="admin-library-filter-wrap">
+                        <label for="adminLibraryAreaFilter" class="sr-only">Filtrar por área</label>
+                        <select id="adminLibraryAreaFilter" class="form-input">
+                            <option value="all">Todas as áreas</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="admin-library-meta">
+                    <p id="adminLibraryCounter" class="admin-library-counter" role="status" aria-live="polite">
+                        Carregando biblioteca...
+                    </p>
+                    <button type="button" id="adminLibraryResetBtn" class="btn btn-secondary btn-sm is-hidden">
+                        <i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i>
+                        <span>Limpar filtros</span>
+                    </button>
+                </div>
+
+                <div id="adminLibraryList" class="admin-library-list" aria-live="polite"></div>
             </section>
 
             <!-- ABA CONFIGURAÇÕES -->
@@ -290,7 +358,7 @@
                             <option value="Modelagem 3D CAD"></option>
                             <option value="Desenho Técnico"></option>
                             <option value="Preparação para Manufatura"></option>
-                            <option value="Impressão 3D Técnica"></option>
+                            <option value="Impressão 3D"></option>
                             <option value="Renderização de Produto"></option>
                             <option value="Matrizes e Moldes"></option>
                             <option value="Implementos Agrícolas"></option>
@@ -335,6 +403,120 @@
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- MODAL CRIAR / EDITAR LIVRO -->
+    <div id="bookFormModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="bookFormModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog--compact">
+            <header class="modal-header">
+                <h3 id="bookFormModalTitle" class="modal-title">Novo Livro</h3>
+                <button type="button" id="closeBookModalBtn" class="modal-close" aria-label="Fechar formulário de livro">
+                    <i class="ph ph-x" aria-hidden="true"></i>
+                </button>
+            </header>
+
+            <form id="bookForm" class="admin-modal-body form-stack" novalidate>
+                <div id="bookFormError" class="form-alert is-hidden" role="alert"></div>
+
+                <div class="form-grid">
+                    <div class="form-field form-field--full">
+                        <label for="bookAreaId" class="form-label">Área *</label>
+                        <select id="bookAreaId" class="form-input" required></select>
+                    </div>
+
+                    <div class="form-field form-field--full">
+                        <label for="bookSubarea" class="form-label">Subárea *</label>
+                        <input
+                            type="text"
+                            id="bookSubarea"
+                            class="form-input"
+                            list="bookSubareaSuggestions"
+                            placeholder="Escolha uma subárea existente ou digite uma nova"
+                            autocomplete="off"
+                            required
+                        >
+                        <datalist id="bookSubareaSuggestions"></datalist>
+                        <span class="form-help">Sugestões carregadas automaticamente da área selecionada. Você pode digitar um nome novo para criar outra subárea.</span>
+                    </div>
+
+                    <div class="form-field form-field--full">
+                        <label for="bookTitulo" class="form-label">Título *</label>
+                        <input type="text" id="bookTitulo" class="form-input" placeholder="Ex.: Como Ler Livros" required>
+                    </div>
+
+                    <div class="form-field form-field--full">
+                        <label for="bookAutor" class="form-label">Autor</label>
+                        <input type="text" id="bookAutor" class="form-input" placeholder="Ex.: Mortimer Adler (deixe vazio se não houver autor explícito)">
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" id="cancelBookModalBtn" class="btn btn-secondary">Cancelar</button>
+                    <button type="submit" id="saveBookBtn" class="btn btn-primary">
+                        <i class="ph ph-floppy-disk" aria-hidden="true"></i>
+                        <span>Salvar Livro</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL GERENCIAR ÁREAS DA BIBLIOTECA -->
+    <div id="libraryAreasModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="libraryAreasModalTitle" aria-hidden="true">
+        <div class="modal-dialog">
+            <header class="modal-header">
+                <h3 id="libraryAreasModalTitle" class="modal-title">Gerenciar Áreas da Biblioteca</h3>
+                <button type="button" id="closeAreasModalBtn" class="modal-close" aria-label="Fechar gestão de áreas">
+                    <i class="ph ph-x" aria-hidden="true"></i>
+                </button>
+            </header>
+
+            <div class="admin-modal-body form-stack">
+                <form id="areaForm" class="admin-area-form form-stack" novalidate>
+                    <div class="admin-area-form-header">
+                        <h4 id="areaFormHeading" class="admin-area-form-title">Nova Área</h4>
+                        <button type="button" id="cancelAreaEditBtn" class="btn btn-secondary btn-sm is-hidden">
+                            <i class="ph ph-x" aria-hidden="true"></i>
+                            <span>Cancelar edição</span>
+                        </button>
+                    </div>
+
+                    <div id="areaFormError" class="form-alert is-hidden" role="alert"></div>
+
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="areaNome" class="form-label">Nome da Área *</label>
+                            <input type="text" id="areaNome" class="form-input" placeholder="Ex.: Filosofia" required>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="areaCor" class="form-label">Cor de destaque</label>
+                            <div class="color-picker-row">
+                                <input type="color" id="areaCor" class="color-picker-swatch" value="#00B4D8" aria-label="Selecionar cor da área">
+                                <input type="text" id="areaCorHex" class="form-input color-picker-hex" value="#00B4D8" maxlength="7" placeholder="#00B4D8" aria-label="Código hexadecimal da cor">
+                            </div>
+                        </div>
+
+                        <div class="form-field form-field--full">
+                            <label for="areaSubtitulo" class="form-label">Subtítulo / Descrição curta</label>
+                            <input type="text" id="areaSubtitulo" class="form-input" placeholder="Breve síntese temática exibida abaixo do título da área">
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" id="saveAreaBtn" class="btn btn-primary btn-sm">
+                            <i class="ph ph-plus-circle" aria-hidden="true"></i>
+                            <span>Adicionar Área</span>
+                        </button>
+                    </div>
+                </form>
+
+                <div class="admin-areas-section">
+                    <h4 class="admin-areas-list-title">Áreas Cadastradas (Trilha Progressiva)</h4>
+                    <div id="adminAreasList" class="admin-areas-list" aria-live="polite"></div>
+                </div>
+            </div>
         </div>
     </div>
 

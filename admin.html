@@ -125,7 +125,48 @@
                     </button>
                 </header>
 
+                <div class="admin-library-toolbar">
+                    <div class="admin-library-search-wrap">
+                        <label for="adminProjectsSearch" class="sr-only">Buscar projetos por título ou descrição</label>
+                        <i class="ph ph-magnifying-glass admin-library-search-icon" aria-hidden="true"></i>
+                        <input
+                            type="search"
+                            id="adminProjectsSearch"
+                            class="form-input admin-library-search-input"
+                            placeholder="Buscar por título ou descrição..."
+                            autocomplete="off"
+                        >
+                        <button type="button" id="adminProjectsSearchClearBtn" class="admin-library-search-clear is-hidden" aria-label="Limpar busca de projetos">
+                            <i class="ph ph-x" aria-hidden="true"></i>
+                        </button>
+                    </div>
+
+                    <div class="admin-library-filter-wrap">
+                        <label for="adminProjectsCategoryFilter" class="sr-only">Filtrar projetos por categoria</label>
+                        <select id="adminProjectsCategoryFilter" class="form-input">
+                            <option value="all">Todas as categorias</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="admin-library-meta">
+                    <p id="adminProjectsCounter" class="admin-library-counter" role="status" aria-live="polite">
+                        Carregando projetos...
+                    </p>
+                    <button type="button" id="adminProjectsResetBtn" class="btn btn-secondary btn-sm is-hidden">
+                        <i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i>
+                        <span>Limpar filtros</span>
+                    </button>
+                </div>
+
                 <div id="adminProjectsList" class="admin-projects-grid" aria-live="polite"></div>
+
+                <div id="adminProjectsPagination" class="admin-pagination is-hidden">
+                    <button type="button" id="adminProjectsLoadMoreBtn" class="btn btn-secondary">
+                        <i class="ph ph-plus-circle" aria-hidden="true"></i>
+                        <span id="adminProjectsLoadMoreLabel">Mostrar mais projetos</span>
+                    </button>
+                </div>
             </section>
 
             <!-- ABA ENTREGAS -->
@@ -211,13 +252,60 @@
                             <span>Ativas</span>
                             <span id="deliveriesActiveCount" class="deliveries-filter-count">0</span>
                         </button>
+                        <button type="button" id="filterDeliveriesPendingBtn" class="deliveries-filter-btn" data-delivery-filter="pendentes" aria-pressed="false">
+                            <span>Pendentes</span>
+                            <span id="deliveriesPendingCount" class="deliveries-filter-count">0</span>
+                        </button>
+                        <button type="button" id="filterDeliveriesPaidBtn" class="deliveries-filter-btn" data-delivery-filter="pagas" aria-pressed="false">
+                            <span>Pagas</span>
+                            <span id="deliveriesPaidCount" class="deliveries-filter-count">0</span>
+                        </button>
+                        <button type="button" id="filterDeliveriesExpiredBtn" class="deliveries-filter-btn" data-delivery-filter="expiradas" aria-pressed="false">
+                            <span>Expiradas</span>
+                            <span id="deliveriesExpiredCount" class="deliveries-filter-count">0</span>
+                        </button>
                         <button type="button" id="filterDeliveriesAllBtn" class="deliveries-filter-btn" data-delivery-filter="todas" aria-pressed="false">
                             <span>Todas</span>
                             <span id="deliveriesAllCount" class="deliveries-filter-count">0</span>
                         </button>
                     </div>
                 </div>
+
+                <div class="admin-deliveries-search-row">
+                    <div class="admin-library-search-wrap">
+                        <label for="adminDeliveriesSearch" class="sr-only">Buscar entregas por nome do cliente ou título do projeto</label>
+                        <i class="ph ph-magnifying-glass admin-library-search-icon" aria-hidden="true"></i>
+                        <input
+                            type="search"
+                            id="adminDeliveriesSearch"
+                            class="form-input admin-library-search-input"
+                            placeholder="Buscar por nome do cliente ou título do projeto..."
+                            autocomplete="off"
+                        >
+                        <button type="button" id="adminDeliveriesSearchClearBtn" class="admin-library-search-clear is-hidden" aria-label="Limpar busca de entregas">
+                            <i class="ph ph-x" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="admin-library-meta">
+                    <p id="adminDeliveriesCounter" class="admin-library-counter" role="status" aria-live="polite">
+                        Carregando entregas...
+                    </p>
+                    <button type="button" id="adminDeliveriesResetBtn" class="btn btn-secondary btn-sm is-hidden">
+                        <i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i>
+                        <span>Limpar filtros</span>
+                    </button>
+                </div>
+
                 <div id="adminDeliveriesList" class="admin-deliveries-list" aria-live="polite"></div>
+
+                <div id="adminDeliveriesPagination" class="admin-pagination is-hidden">
+                    <button type="button" id="adminDeliveriesLoadMoreBtn" class="btn btn-secondary">
+                        <i class="ph ph-plus-circle" aria-hidden="true"></i>
+                        <span id="adminDeliveriesLoadMoreLabel">Mostrar mais entregas</span>
+                    </button>
+                </div>
             </section>
 
             <!-- ABA BIBLIOTECA -->

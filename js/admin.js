@@ -12,6 +12,12 @@
 
     const DELIVERY_BASE_URL = 'https://www.davimstudio.com.br/entrega.html';
 
+    const ADMIN_PROJECTS_PAGE_SIZE = 9;
+    const ADMIN_DELIVERIES_PAGE_SIZE = 15;
+    const SUPABASE_FETCH_BATCH = 1000;
+    const DELIVERY_RETENTION_DAYS = 30;
+    const DELIVERY_RETENTION_MS = DELIVERY_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+
     const DELIVERY_STATUS_META = Object.freeze({
         pendente: { label: 'Pendente', icon: 'ph-clock', badgeClass: 'delivery-badge--pendente' },
         pago: { label: 'Pago', icon: 'ph-check-circle', badgeClass: 'delivery-badge--pago' },
@@ -31,8 +37,13 @@
 
     const state = {
         projects: [],
+        projectsSearch: '',
+        projectsCategoryFilter: 'all',
+        projectsVisibleCount: ADMIN_PROJECTS_PAGE_SIZE,
         deliveries: [],
         deliveryFilter: 'ativas',
+        deliveriesSearch: '',
+        deliveriesVisibleCount: ADMIN_DELIVERIES_PAGE_SIZE,
         configs: [],
         libraryAreas: [],
         libraryBooks: [],
@@ -298,11 +309,76 @@
         list.appendChild(box);
     }
 
+    function populateAdminProjectsCategorySelect() {
+        const select = document.getElementById('adminProjectsCategoryFilter');
+        if (!select) return;
+
+        const countByCategory = new Map();
+        state.projects.forEach((project) => {
+            const cat = String(project.categoria || '').trim() || 'Sem categoria';
+            countByCategory.set(cat, (countByCategory.get(cat) || 0) + 1);
+        });
+
+        const categories = Array.from(countByCategory.keys()).sort((a, b) => comparePtBr(a, b));
+        const prev = state.projectsCategoryFilter;
+
+        select.textContent = '';
+
+        const allOpt = document.createElement('option');
+        allOpt.value = 'all';
+        allOpt.textContent = `Todas as categorias (${state.projects.length})`;
+        select.appendChild(allOpt);
+
+        categories.forEach((cat) => {
+            const opt = document.createElement('option');
+            opt.value = cat;
+            opt.textContent = `${cat} (${countByCategory.get(cat) || 0})`;
+            select.appendChild(opt);
+        });
+
+        const hasPrev = prev === 'all' || categories.includes(prev);
+        state.projectsCategoryFilter = hasPrev ? prev : 'all';
+        select.value = state.projectsCategoryFilter;
+    }
+
+    function updateAdminProjectsSearchClear() {
+        const clearBtn = document.getElementById('adminProjectsSearchClearBtn');
+        if (clearBtn) {
+            clearBtn.classList.toggle('is-hidden', state.projectsSearch.trim().length === 0);
+        }
+    }
+
+    function updateAdminProjectsPagination(shownCount, totalFiltered) {
+        const paginationWrap = document.getElementById('adminProjectsPagination');
+        const loadMoreLabel = document.getElementById('adminProjectsLoadMoreLabel');
+        if (!paginationWrap) return;
+
+        const remaining = Math.max(0, totalFiltered - shownCount);
+        paginationWrap.classList.toggle('is-hidden', remaining === 0);
+
+        if (loadMoreLabel && remaining > 0) {
+            const nextBatch = Math.min(ADMIN_PROJECTS_PAGE_SIZE, remaining);
+            loadMoreLabel.textContent = `Mostrar mais projetos (+${nextBatch} de ${remaining} ${remaining === 1 ? 'restante' : 'restantes'})`;
+        }
+    }
+
     function renderAdminProjects() {
         const list = document.getElementById('adminProjectsList');
+        const counterEl = document.getElementById('adminProjectsCounter');
+        const resetBtn = document.getElementById('adminProjectsResetBtn');
         if (!list) return;
 
+        const hasSearch = state.projectsSearch.trim().length > 0;
+        const hasCatFilter = state.projectsCategoryFilter !== 'all';
+        const hasFilter = hasSearch || hasCatFilter;
+
+        if (resetBtn) {
+            resetBtn.classList.toggle('is-hidden', !hasFilter);
+        }
+
         if (state.projects.length === 0) {
+            if (counterEl) counterEl.textContent = 'Nenhum projeto cadastrado.';
+            updateAdminProjectsPagination(0, 0);
             renderAdminProjectsState(
                 'ph-folder-open',
                 'Nenhum projeto cadastrado ainda. Clique em "Novo Projeto" para começar.',
@@ -311,9 +387,48 @@
             return;
         }
 
+        const queryTokens = normalizeSearchText(state.projectsSearch).split(/\s+/).filter(Boolean);
+        const filtered = state.projects.filter((project) => {
+            const cat = String(project.categoria || '').trim() || 'Sem categoria';
+            if (hasCatFilter && cat !== state.projectsCategoryFilter) {
+                return false;
+            }
+            if (queryTokens.length === 0) return true;
+
+            const haystack = normalizeSearchText([
+                project.titulo,
+                project.descricao,
+                cat
+            ].join(' '));
+            return queryTokens.every((token) => haystack.includes(token));
+        });
+
+        if (filtered.length === 0) {
+            if (counterEl) {
+                counterEl.textContent = `Exibindo 0 de ${state.projects.length} ${state.projects.length === 1 ? 'projeto' : 'projetos'}`;
+            }
+            updateAdminProjectsPagination(0, 0);
+            renderAdminProjectsState(
+                'ph-magnifying-glass',
+                'Nenhum projeto encontrado para a busca ou categoria selecionada.',
+                false
+            );
+            return;
+        }
+
+        const visibleItems = filtered.slice(0, state.projectsVisibleCount);
+
+        if (counterEl) {
+            if (hasFilter) {
+                counterEl.textContent = `Exibindo ${visibleItems.length} de ${filtered.length} encontrados (total: ${state.projects.length})`;
+            } else {
+                counterEl.textContent = `Exibindo ${visibleItems.length} de ${state.projects.length} ${state.projects.length === 1 ? 'projeto' : 'projetos'}`;
+            }
+        }
+
         list.textContent = '';
 
-        state.projects.forEach((project) => {
+        visibleItems.forEach((project) => {
             const images = extractImages(project);
 
             const card = document.createElement('article');
@@ -418,29 +533,54 @@
 
             list.appendChild(card);
         });
+
+        updateAdminProjectsPagination(visibleItems.length, filtered.length);
+    }
+
+    async function fetchAllAdminProjects(supabase) {
+        const allRows = [];
+        let from = 0;
+
+        while (true) {
+            const { data, error } = await supabase
+                .from('projetos')
+                .select('*')
+                .order('destaque', { ascending: false })
+                .order('ordem', { ascending: true })
+                .order('criado_em', { ascending: false })
+                .range(from, from + SUPABASE_FETCH_BATCH - 1);
+
+            if (error) throw error;
+            if (!Array.isArray(data) || data.length === 0) break;
+
+            allRows.push(...data);
+            if (data.length < SUPABASE_FETCH_BATCH) break;
+            from += SUPABASE_FETCH_BATCH;
+        }
+
+        return allRows;
     }
 
     async function loadAdminProjects() {
         const supabase = getSupabase();
         if (!supabase) return;
 
+        updateAdminProjectsPagination(0, 0);
         renderAdminProjectsState('ph-spinner', 'Carregando projetos...', false);
 
-        const { data, error } = await supabase
-            .from('projetos')
-            .select('*')
-            .order('destaque', { ascending: false })
-            .order('ordem', { ascending: true })
-            .order('criado_em', { ascending: false });
-
-        if (error) {
+        try {
+            const data = await fetchAllAdminProjects(supabase);
+            state.projects = data;
+            populateAdminProjectsCategorySelect();
+            renderAdminProjects();
+        } catch (error) {
             console.error('Erro ao buscar projetos:', error);
-            renderAdminProjectsState('ph-warning-circle', `Erro ao carregar projetos: ${error.message}`, true);
-            return;
+            renderAdminProjectsState(
+                'ph-warning-circle',
+                `Erro ao carregar projetos: ${error && error.message ? error.message : 'erro desconhecido.'}`,
+                true
+            );
         }
-
-        state.projects = Array.isArray(data) ? data : [];
-        renderAdminProjects();
     }
 
     function renderImagePreviewGrid() {
@@ -739,6 +879,60 @@
         const form = document.getElementById('projectForm');
         const fileInput = document.getElementById('projectImagesInput');
         const dropzone = document.getElementById('uploadDropzone');
+        const searchInput = document.getElementById('adminProjectsSearch');
+        const clearSearchBtn = document.getElementById('adminProjectsSearchClearBtn');
+        const categorySelect = document.getElementById('adminProjectsCategoryFilter');
+        const resetBtn = document.getElementById('adminProjectsResetBtn');
+        const loadMoreBtn = document.getElementById('adminProjectsLoadMoreBtn');
+
+        if (searchInput) {
+            searchInput.addEventListener('input', (event) => {
+                state.projectsSearch = event.target.value || '';
+                state.projectsVisibleCount = ADMIN_PROJECTS_PAGE_SIZE;
+                updateAdminProjectsSearchClear();
+                renderAdminProjects();
+            });
+        }
+
+        if (clearSearchBtn) {
+            clearSearchBtn.addEventListener('click', () => {
+                state.projectsSearch = '';
+                state.projectsVisibleCount = ADMIN_PROJECTS_PAGE_SIZE;
+                if (searchInput) {
+                    searchInput.value = '';
+                    searchInput.focus();
+                }
+                updateAdminProjectsSearchClear();
+                renderAdminProjects();
+            });
+        }
+
+        if (categorySelect) {
+            categorySelect.addEventListener('change', (event) => {
+                state.projectsCategoryFilter = event.target.value || 'all';
+                state.projectsVisibleCount = ADMIN_PROJECTS_PAGE_SIZE;
+                renderAdminProjects();
+            });
+        }
+
+        if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+                state.projectsSearch = '';
+                state.projectsCategoryFilter = 'all';
+                state.projectsVisibleCount = ADMIN_PROJECTS_PAGE_SIZE;
+                if (searchInput) searchInput.value = '';
+                if (categorySelect) categorySelect.value = 'all';
+                updateAdminProjectsSearchClear();
+                renderAdminProjects();
+            });
+        }
+
+        if (loadMoreBtn) {
+            loadMoreBtn.addEventListener('click', () => {
+                state.projectsVisibleCount += ADMIN_PROJECTS_PAGE_SIZE;
+                renderAdminProjects();
+            });
+        }
 
         if (newProjectBtn) {
             newProjectBtn.addEventListener('click', () => openProjectFormModal(null));
@@ -1086,20 +1280,67 @@
         }
     }
 
+    function isDeliveryAutoExpired(delivery) {
+        if (!delivery) return false;
+        const rawStatus = String(delivery.status || '').trim().toLowerCase();
+        if (rawStatus !== 'pago' || !delivery.pago_em) return false;
+        const paidAtMs = Date.parse(delivery.pago_em);
+        if (!Number.isFinite(paidAtMs)) return false;
+        return (Date.now() - paidAtMs) > DELIVERY_RETENTION_MS;
+    }
+
     function getDeliveryStatusKey(delivery) {
-        return String((delivery && delivery.status) || 'pendente').trim().toLowerCase();
+        const rawStatus = String((delivery && delivery.status) || 'pendente').trim().toLowerCase();
+        if (rawStatus === 'expirado' || isDeliveryAutoExpired(delivery)) {
+            return 'expirado';
+        }
+        return rawStatus;
+    }
+
+    function matchesDeliveryFilter(delivery, filterKey) {
+        const statusKey = getDeliveryStatusKey(delivery);
+        switch (filterKey) {
+            case 'ativas':
+                return statusKey !== 'expirado';
+            case 'pendentes':
+                return statusKey === 'pendente';
+            case 'pagas':
+                return statusKey === 'pago';
+            case 'expiradas':
+                return statusKey === 'expirado';
+            case 'todas':
+            default:
+                return true;
+        }
     }
 
     function updateDeliveryFilterUI() {
-        const activeCount = state.deliveries.filter(
-            (item) => getDeliveryStatusKey(item) !== 'expirado'
-        ).length;
+        let activeCount = 0;
+        let pendingCount = 0;
+        let paidCount = 0;
+        let expiredCount = 0;
+
+        state.deliveries.forEach((item) => {
+            const statusKey = getDeliveryStatusKey(item);
+            if (statusKey !== 'expirado') activeCount += 1;
+            if (statusKey === 'pendente') pendingCount += 1;
+            if (statusKey === 'pago') paidCount += 1;
+            if (statusKey === 'expirado') expiredCount += 1;
+        });
+
         const allCount = state.deliveries.length;
 
-        const activeCountEl = document.getElementById('deliveriesActiveCount');
-        const allCountEl = document.getElementById('deliveriesAllCount');
-        if (activeCountEl) activeCountEl.textContent = String(activeCount);
-        if (allCountEl) allCountEl.textContent = String(allCount);
+        const countEls = [
+            ['deliveriesActiveCount', activeCount],
+            ['deliveriesPendingCount', pendingCount],
+            ['deliveriesPaidCount', paidCount],
+            ['deliveriesExpiredCount', expiredCount],
+            ['deliveriesAllCount', allCount]
+        ];
+        countEls.forEach(([id, value]) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = String(value);
+        });
 
         const filterButtons = document.querySelectorAll('[data-delivery-filter]');
         filterButtons.forEach((btn) => {
@@ -1107,6 +1348,27 @@
             btn.classList.toggle('active', isSelected);
             btn.setAttribute('aria-pressed', String(isSelected));
         });
+    }
+
+    function updateAdminDeliveriesSearchClear() {
+        const clearBtn = document.getElementById('adminDeliveriesSearchClearBtn');
+        if (clearBtn) {
+            clearBtn.classList.toggle('is-hidden', state.deliveriesSearch.trim().length === 0);
+        }
+    }
+
+    function updateAdminDeliveriesPagination(shownCount, totalFiltered) {
+        const paginationWrap = document.getElementById('adminDeliveriesPagination');
+        const loadMoreLabel = document.getElementById('adminDeliveriesLoadMoreLabel');
+        if (!paginationWrap) return;
+
+        const remaining = Math.max(0, totalFiltered - shownCount);
+        paginationWrap.classList.toggle('is-hidden', remaining === 0);
+
+        if (loadMoreLabel && remaining > 0) {
+            const nextBatch = Math.min(ADMIN_DELIVERIES_PAGE_SIZE, remaining);
+            loadMoreLabel.textContent = `Mostrar mais entregas (+${nextBatch} de ${remaining} ${remaining === 1 ? 'restante' : 'restantes'})`;
+        }
     }
 
     function renderAdminDeliveriesState(iconClass, message, isError) {
@@ -1131,11 +1393,21 @@
 
     function renderAdminDeliveries() {
         const list = document.getElementById('adminDeliveriesList');
+        const counterEl = document.getElementById('adminDeliveriesCounter');
+        const resetBtn = document.getElementById('adminDeliveriesResetBtn');
         if (!list) return;
 
         updateDeliveryFilterUI();
 
+        const hasSearch = state.deliveriesSearch.trim().length > 0;
+        const hasNonDefaultFilter = state.deliveryFilter !== 'ativas';
+        if (resetBtn) {
+            resetBtn.classList.toggle('is-hidden', !(hasSearch || hasNonDefaultFilter));
+        }
+
         if (state.deliveries.length === 0) {
+            if (counterEl) counterEl.textContent = 'Nenhuma entrega cadastrada.';
+            updateAdminDeliveriesPagination(0, 0);
             renderAdminDeliveriesState(
                 'ph-package',
                 'Nenhuma entrega cadastrada ainda. Use o formulário acima para gerar o primeiro link de entrega.',
@@ -1144,23 +1416,49 @@
             return;
         }
 
-        const filteredDeliveries = state.deliveryFilter === 'todas'
-            ? state.deliveries
-            : state.deliveries.filter((delivery) => getDeliveryStatusKey(delivery) !== 'expirado');
+        const queryTokens = normalizeSearchText(state.deliveriesSearch).split(/\s+/).filter(Boolean);
+
+        const filteredDeliveries = state.deliveries.filter((delivery) => {
+            if (!matchesDeliveryFilter(delivery, state.deliveryFilter)) {
+                return false;
+            }
+            if (queryTokens.length === 0) return true;
+
+            const haystack = normalizeSearchText([
+                delivery.cliente_nome,
+                delivery.projeto_titulo,
+                delivery.descricao
+            ].join(' '));
+            return queryTokens.every((token) => haystack.includes(token));
+        });
 
         if (filteredDeliveries.length === 0) {
+            if (counterEl) {
+                counterEl.textContent = `Exibindo 0 de ${state.deliveries.length} ${state.deliveries.length === 1 ? 'entrega' : 'entregas'}`;
+            }
+            updateAdminDeliveriesPagination(0, 0);
+            const emptyMsg = hasSearch
+                ? 'Nenhuma entrega encontrada para a busca e filtro selecionados.'
+                : 'Nenhuma entrega encontrada neste filtro no momento.';
             renderAdminDeliveriesState(
-                'ph-clock-countdown',
-                'Nenhuma entrega ativa no momento. Alterne o filtro para "Todas" para visualizar entregas expiradas.',
+                hasSearch ? 'ph-magnifying-glass' : 'ph-clock-countdown',
+                emptyMsg,
                 false
             );
             return;
         }
 
+        const visibleDeliveries = filteredDeliveries.slice(0, state.deliveriesVisibleCount);
+
+        if (counterEl) {
+            counterEl.textContent = `Exibindo ${visibleDeliveries.length} de ${filteredDeliveries.length} ${filteredDeliveries.length === 1 ? 'entrega' : 'entregas'} (total: ${state.deliveries.length})`;
+        }
+
         list.textContent = '';
 
-        filteredDeliveries.forEach((delivery) => {
+        visibleDeliveries.forEach((delivery) => {
             const statusKey = getDeliveryStatusKey(delivery);
+            const autoExpired = isDeliveryAutoExpired(delivery);
             const statusMeta = DELIVERY_STATUS_META[statusKey] || DELIVERY_STATUS_META.pendente;
             const deliveryUrl = buildDeliveryUrl(delivery.id);
 
@@ -1208,7 +1506,7 @@
             badgeIcon.className = `ph ${statusMeta.icon}`;
             badgeIcon.setAttribute('aria-hidden', 'true');
             const badgeText = document.createElement('span');
-            badgeText.textContent = statusMeta.label;
+            badgeText.textContent = autoExpired ? 'Expirado (30d)' : statusMeta.label;
             badge.appendChild(badgeIcon);
             badge.appendChild(badgeText);
 
@@ -1248,6 +1546,18 @@
                 paidSpan.appendChild(checkIcon);
                 paidSpan.appendChild(paidText);
                 dates.appendChild(paidSpan);
+            }
+
+            if (autoExpired) {
+                const expNote = document.createElement('span');
+                const expNoteIcon = document.createElement('i');
+                expNoteIcon.className = 'ph ph-clock-countdown';
+                expNoteIcon.setAttribute('aria-hidden', 'true');
+                const expNoteText = document.createElement('span');
+                expNoteText.textContent = `Prazo de ${DELIVERY_RETENTION_DAYS} dias encerrado`;
+                expNote.appendChild(expNoteIcon);
+                expNote.appendChild(expNoteText);
+                dates.appendChild(expNote);
             }
 
             const actions = document.createElement('div');
@@ -1323,6 +1633,30 @@
             card.appendChild(footer);
             list.appendChild(card);
         });
+
+        updateAdminDeliveriesPagination(visibleDeliveries.length, filteredDeliveries.length);
+    }
+
+    async function fetchAllAdminDeliveries(supabase) {
+        const allRows = [];
+        let from = 0;
+
+        while (true) {
+            const { data, error } = await supabase
+                .from('entregas')
+                .select('*')
+                .order('criado_em', { ascending: false })
+                .range(from, from + SUPABASE_FETCH_BATCH - 1);
+
+            if (error) throw error;
+            if (!Array.isArray(data) || data.length === 0) break;
+
+            allRows.push(...data);
+            if (data.length < SUPABASE_FETCH_BATCH) break;
+            from += SUPABASE_FETCH_BATCH;
+        }
+
+        return allRows;
     }
 
     async function loadAdminDeliveries() {
@@ -1331,27 +1665,23 @@
         if (!supabase) return;
 
         setButtonBusy(refreshBtn, true, 'Atualizando...');
+        updateAdminDeliveriesPagination(0, 0);
         renderAdminDeliveriesState('ph-spinner', 'Carregando entregas...', false);
 
-        const { data, error } = await supabase
-            .from('entregas')
-            .select('*')
-            .order('criado_em', { ascending: false });
-
-        setButtonBusy(refreshBtn, false);
-
-        if (error) {
+        try {
+            const data = await fetchAllAdminDeliveries(supabase);
+            state.deliveries = data;
+            renderAdminDeliveries();
+        } catch (error) {
             console.error('Erro ao carregar entregas:', error);
             renderAdminDeliveriesState(
                 'ph-warning-circle',
-                `Erro ao carregar entregas: ${error.message}`,
+                `Erro ao carregar entregas: ${error && error.message ? error.message : 'erro desconhecido.'}`,
                 true
             );
-            return;
+        } finally {
+            setButtonBusy(refreshBtn, false);
         }
-
-        state.deliveries = Array.isArray(data) ? data : [];
-        renderAdminDeliveries();
     }
 
     function showCreatedDeliveryBanner(delivery) {
@@ -1516,6 +1846,10 @@
         const copyCreatedLinkBtn = document.getElementById('copyCreatedLinkBtn');
         const copyCreatedWhatsappBtn = document.getElementById('copyCreatedWhatsappBtn');
         const filterButtons = Array.from(document.querySelectorAll('[data-delivery-filter]'));
+        const searchInput = document.getElementById('adminDeliveriesSearch');
+        const clearSearchBtn = document.getElementById('adminDeliveriesSearchClearBtn');
+        const resetBtn = document.getElementById('adminDeliveriesResetBtn');
+        const loadMoreBtn = document.getElementById('adminDeliveriesLoadMoreBtn');
 
         if (form) {
             form.addEventListener('submit', handleCreateDelivery);
@@ -1527,11 +1861,52 @@
             });
         }
 
+        if (searchInput) {
+            searchInput.addEventListener('input', (event) => {
+                state.deliveriesSearch = event.target.value || '';
+                state.deliveriesVisibleCount = ADMIN_DELIVERIES_PAGE_SIZE;
+                updateAdminDeliveriesSearchClear();
+                renderAdminDeliveries();
+            });
+        }
+
+        if (clearSearchBtn) {
+            clearSearchBtn.addEventListener('click', () => {
+                state.deliveriesSearch = '';
+                state.deliveriesVisibleCount = ADMIN_DELIVERIES_PAGE_SIZE;
+                if (searchInput) {
+                    searchInput.value = '';
+                    searchInput.focus();
+                }
+                updateAdminDeliveriesSearchClear();
+                renderAdminDeliveries();
+            });
+        }
+
+        if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+                state.deliveriesSearch = '';
+                state.deliveryFilter = 'ativas';
+                state.deliveriesVisibleCount = ADMIN_DELIVERIES_PAGE_SIZE;
+                if (searchInput) searchInput.value = '';
+                updateAdminDeliveriesSearchClear();
+                renderAdminDeliveries();
+            });
+        }
+
+        if (loadMoreBtn) {
+            loadMoreBtn.addEventListener('click', () => {
+                state.deliveriesVisibleCount += ADMIN_DELIVERIES_PAGE_SIZE;
+                renderAdminDeliveries();
+            });
+        }
+
         filterButtons.forEach((btn) => {
             btn.addEventListener('click', () => {
                 const nextFilter = btn.dataset.deliveryFilter;
                 if (!nextFilter || nextFilter === state.deliveryFilter) return;
                 state.deliveryFilter = nextFilter;
+                state.deliveriesVisibleCount = ADMIN_DELIVERIES_PAGE_SIZE;
                 renderAdminDeliveries();
             });
         });

@@ -5,11 +5,14 @@
     const COPY_SUCCESS_LABEL = 'Copiado!';
     const DEFAULT_WHATSAPP_NUMBER = '553597198854';
     const DEFAULT_WHATSAPP_GREETING = 'Olá, Davim Studio! Gostaria de solicitar um orçamento técnico.';
+    const PORTFOLIO_PAGE_SIZE = 9;
+    const SUPABASE_FETCH_BATCH = 1000;
 
     const state = {
         whatsappDigits: DEFAULT_WHATSAPP_NUMBER,
         projects: [],
         activeCategory: 'Todas',
+        portfolioVisibleCount: PORTFOLIO_PAGE_SIZE,
         activeTabId: 'tab-servicos',
         isScopeSheetVisible: false,
         modalImages: [],
@@ -1174,6 +1177,7 @@
 
             btn.addEventListener('click', () => {
                 state.activeCategory = category;
+                state.portfolioVisibleCount = PORTFOLIO_PAGE_SIZE;
                 renderPortfolioFilters();
                 renderPortfolioGrid();
             });
@@ -1276,6 +1280,37 @@
         return card;
     }
 
+    function updatePortfolioPaginationUI(shownCount, totalCount) {
+        const paginationWrap = document.getElementById('portfolioPagination');
+        const countText = document.getElementById('portfolioCountText');
+        const loadMoreBtn = document.getElementById('loadMoreProjectsBtn');
+        const loadMoreLabel = document.getElementById('loadMoreProjectsLabel');
+
+        if (!paginationWrap) return;
+
+        if (totalCount === 0) {
+            paginationWrap.classList.add('is-hidden');
+            return;
+        }
+
+        const remaining = Math.max(0, totalCount - shownCount);
+        const shouldShowWrap = totalCount > PORTFOLIO_PAGE_SIZE;
+        paginationWrap.classList.toggle('is-hidden', !shouldShowWrap);
+
+        if (countText) {
+            countText.textContent = `Exibindo ${shownCount} de ${totalCount} ${totalCount === 1 ? 'projeto' : 'projetos'}`;
+        }
+
+        if (loadMoreBtn) {
+            loadMoreBtn.classList.toggle('is-hidden', remaining === 0);
+        }
+
+        if (loadMoreLabel && remaining > 0) {
+            const nextBatch = Math.min(PORTFOLIO_PAGE_SIZE, remaining);
+            loadMoreLabel.textContent = `Mostrar mais projetos (+${nextBatch} de ${remaining} ${remaining === 1 ? 'restante' : 'restantes'})`;
+        }
+    }
+
     function renderPortfolioGrid() {
         const grid = document.getElementById('portfolioGrid');
         if (!grid) return;
@@ -1287,6 +1322,7 @@
             );
 
         if (filtered.length === 0) {
+            updatePortfolioPaginationUI(0, 0);
             renderPortfolioState(
                 'ph-folder-open',
                 'Nenhum projeto encontrado nesta categoria no momento.',
@@ -1295,15 +1331,54 @@
             return;
         }
 
+        const visibleItems = filtered.slice(0, state.portfolioVisibleCount);
+
         grid.textContent = '';
-        filtered.forEach((project) => {
+        visibleItems.forEach((project) => {
             grid.appendChild(createProjectCard(project));
         });
+
+        updatePortfolioPaginationUI(visibleItems.length, filtered.length);
+    }
+
+    function initPortfolioPagination() {
+        const loadMoreBtn = document.getElementById('loadMoreProjectsBtn');
+        if (!loadMoreBtn) return;
+
+        loadMoreBtn.addEventListener('click', () => {
+            state.portfolioVisibleCount += PORTFOLIO_PAGE_SIZE;
+            renderPortfolioGrid();
+        });
+    }
+
+    async function fetchAllProjects(supabase) {
+        const allRows = [];
+        let from = 0;
+
+        while (true) {
+            const { data, error } = await supabase
+                .from('projetos')
+                .select('*')
+                .order('destaque', { ascending: false })
+                .order('ordem', { ascending: true })
+                .order('criado_em', { ascending: false })
+                .range(from, from + SUPABASE_FETCH_BATCH - 1);
+
+            if (error) throw error;
+            if (!Array.isArray(data) || data.length === 0) break;
+
+            allRows.push(...data);
+            if (data.length < SUPABASE_FETCH_BATCH) break;
+            from += SUPABASE_FETCH_BATCH;
+        }
+
+        return allRows;
     }
 
     async function loadProjects() {
         const supabase = getSupabaseClient();
         if (!supabase) {
+            updatePortfolioPaginationUI(0, 0);
             renderPortfolioState(
                 'ph-warning-circle',
                 'Não foi possível inicializar a conexão com o catálogo de projetos.',
@@ -1312,16 +1387,26 @@
             return;
         }
 
+        updatePortfolioPaginationUI(0, 0);
         renderPortfolioState('ph-spinner', 'Carregando projetos do portfólio...', false);
 
-        const { data, error } = await supabase
-            .from('projetos')
-            .select('*')
-            .order('destaque', { ascending: false })
-            .order('ordem', { ascending: true })
-            .order('criado_em', { ascending: false });
+        try {
+            const data = await fetchAllProjects(supabase);
+            state.projects = data;
+            state.portfolioVisibleCount = PORTFOLIO_PAGE_SIZE;
 
-        if (error) {
+            if (state.projects.length === 0) {
+                renderPortfolioState(
+                    'ph-folder-open',
+                    'Em breve novos projetos técnicos serão publicados aqui.',
+                    false
+                );
+                return;
+            }
+
+            renderPortfolioFilters();
+            renderPortfolioGrid();
+        } catch (error) {
             console.error('Erro ao carregar projetos:', error);
             renderPortfolioState(
                 'ph-warning-circle',
@@ -1329,22 +1414,7 @@
                 true,
                 loadProjects
             );
-            return;
         }
-
-        state.projects = Array.isArray(data) ? data : [];
-
-        if (state.projects.length === 0) {
-            renderPortfolioState(
-                'ph-folder-open',
-                'Em breve novos projetos técnicos serão publicados aqui.',
-                false
-            );
-            return;
-        }
-
-        renderPortfolioFilters();
-        renderPortfolioGrid();
     }
 
     /* =========================================
@@ -1458,6 +1528,7 @@
         initScopeBuilder();
         initScopeMobileBar();
         initModalEvents();
+        initPortfolioPagination();
         syncWhatsAppLinks();
         loadConfigurations();
         loadProjects();

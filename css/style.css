@@ -857,6 +857,59 @@ h4 {
     outline-offset: 2px;
 }
 
+.portfolio-pagination {
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-light);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+}
+
+.portfolio-count-text {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.portfolio-load-more-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 22px;
+    border-radius: var(--radius-md);
+    border: 1.5px solid var(--border-input);
+    background: var(--bg-subtle);
+    color: var(--cmyk-key);
+    font-family: var(--font-display);
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.portfolio-load-more-btn i {
+    font-size: 18px;
+    color: var(--cmyk-cyan-text);
+}
+
+.portfolio-load-more-btn:hover,
+.portfolio-load-more-btn:focus-visible {
+    border-color: var(--cmyk-cyan);
+    background: var(--bg-card);
+    color: var(--cmyk-cyan-text);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-control);
+}
+
+.portfolio-load-more-btn:focus-visible {
+    outline: 2px solid var(--cmyk-key);
+    outline-offset: 2px;
+}
+
 /* --- MODAL GALERIA DE PROJETO --- */
 .modal-backdrop {
     position: fixed;

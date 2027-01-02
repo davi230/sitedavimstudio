@@ -105,15 +105,6 @@
         return typeof fallback === 'string' && fallback.trim().length > 0 ? [fallback.trim()] : [];
     }
 
-    function formatSoftwareTitle(softwareName, rawVersion) {
-        const value = String(rawVersion || '').trim();
-        if (!value) return '';
-        if (value.toLowerCase().startsWith(softwareName.toLowerCase())) {
-            return value;
-        }
-        return `${softwareName} ${value}`;
-    }
-
     /* =========================================
        1. RODAPÉ & ANO DINÂMICO
        ========================================= */
@@ -1479,26 +1470,6 @@
         const bioEl = document.getElementById('bioText');
         if (bio && bioEl) {
             bioEl.textContent = bio;
-        }
-
-        const solidworksVersion = getConfigValue(configMap, [
-            'solidworks_versao',
-            'versao_solidworks',
-            'solidworks'
-        ]);
-        const solidworksTitle = document.getElementById('solidworksTitle');
-        if (solidworksVersion && solidworksTitle) {
-            solidworksTitle.textContent = formatSoftwareTitle('SolidWorks', solidworksVersion);
-        }
-
-        const blenderVersion = getConfigValue(configMap, [
-            'blender_versao',
-            'versao_blender',
-            'blender'
-        ]);
-        const blenderTitle = document.getElementById('blenderTitle');
-        if (blenderVersion && blenderTitle) {
-            blenderTitle.textContent = formatSoftwareTitle('Blender', blenderVersion);
         }
     }
 

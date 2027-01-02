@@ -5,9 +5,7 @@
         whatsapp: 'WhatsApp (com DDI/DDD)',
         whatsapp_numero: 'Número do WhatsApp',
         email: 'E-mail de Contato',
-        bio: 'Texto da Biografia (Sobre)',
-        solidworks_versao: 'Versão do SolidWorks',
-        blender_versao: 'Versão do Blender'
+        bio: 'Texto da Biografia (Sobre)'
     });
 
     const DELIVERY_BASE_URL = 'https://www.davimstudio.com.br/entrega.html';

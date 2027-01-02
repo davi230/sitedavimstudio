@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /entrega.html
+Disallow: /api/
+
+Sitemap: https://www.davimstudio.com.br/sitemap.xml
